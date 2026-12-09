@@ -1,7 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { Construction, ArrowLeft } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { PageHeader, pageHead } from "@/features/eqsoft/page";
+import { createFileRoute } from "@tanstack/react-router";
+import { pageHead } from "@/features/eqsoft/page";
 import { navigation, slugify } from "@/features/eqsoft/navigation";
 import { DataScreen } from "@/features/eqsoft/data-screen";
 import { customScreens, tableScreens } from "@/features/eqsoft/screens";
@@ -18,7 +16,7 @@ function moduleName(slug: string) {
 }
 export const Route = createFileRoute("/modulo/$slug")({
   head: ({ params }) =>
-    pageHead(moduleName(params.slug), "Este módulo forma parte de una próxima fase de EQSOFT."),
+    pageHead(moduleName(params.slug), "Gestión del módulo en EQSOFT."),
   component: Module,
 });
 function Module() {
@@ -28,19 +26,22 @@ function Module() {
   const table = tableScreens[slug];
   if (table) return <DataScreen key={slug} storageKey={slug} config={table} />;
   return (
-    <>
-      <PageHeader title={moduleName(slug)} subtitle="Próxima fase" />
-      <div className="empty-state py-20">
-        <Construction size={44} />
-        <h3>Este módulo todavía no está habilitado</h3>
-        <p>En esta fase están disponibles Inicio, Productos, Clientes y Facturar.</p>
-        <Button asChild className="mt-6" variant="outline">
-          <Link to="/">
-            <ArrowLeft />
-            Volver al inicio
-          </Link>
-        </Button>
-      </div>
-    </>
+    <DataScreen
+      key={slug}
+      storageKey={slug}
+      config={{
+        title: moduleName(slug),
+        subtitle: "Registro general del módulo",
+        columns: ["Código", "Nombre", "Descripción", "Estado"],
+        rows: [
+          ["MOD-001", "Registro de ejemplo", "Primer registro del módulo", "Activo"],
+          ["MOD-002", "Registro de ejemplo", "Segundo registro del módulo", "Activo"],
+        ],
+        actions: ["edit", "view", "delete"],
+        buttons: [{ label: "+ Añadir", tone: "green", add: true }],
+        addLabel: "Añadir registro",
+        empty: "No hay registros en este módulo",
+      }}
+    />
   );
 }

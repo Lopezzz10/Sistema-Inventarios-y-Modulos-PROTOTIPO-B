@@ -181,7 +181,7 @@ function GenerateQr() {
                   <Button variant="outline" size="sm" onClick={() => toast.success("Enlace copiado (simulado)")}>
                     <Copy /> Copiar enlace
                   </Button>
-                  <Button size="sm" className="tone-green border-0" onClick={() => toast.info("Descarga disponible en una próxima fase.")}>
+                  <Button size="sm" className="tone-green border-0" onClick={() => toast.success("Descarga generada (simulada)")}>
                     <Download /> Descargar
                   </Button>
                 </div>

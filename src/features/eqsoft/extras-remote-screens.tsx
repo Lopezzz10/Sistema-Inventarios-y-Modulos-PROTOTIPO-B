@@ -193,7 +193,7 @@ export const remoteSupportScreens: Record<string, DataScreenConfig> = {
         <Info size={15} className="mt-0.5 shrink-0" />
         <span>
           <MonitorSmartphone className="inline mr-1" size={13} />
-          Prototipo: estas solicitudes se registran, pero no se conecta a ningún equipo. La conexión remota estará disponible en una próxima fase.
+          Prototipo: estas solicitudes se registran y quedan listas para atención. La conexión a equipos es simulada.
         </span>
       </div>
     ),
