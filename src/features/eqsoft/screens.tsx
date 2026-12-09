@@ -14,6 +14,16 @@ import { DataScreen, ToneButton, later, type DataScreenConfig } from "./data-scr
 import { PageHeader } from "./page";
 import { useEqsoft } from "./store";
 import { firmaPrices } from "./firma";
+import { salesCustomScreens, salesTableScreens } from "./sales-screens";
+import { purchaseCustomScreens, purchaseTableScreens } from "./purchases-screens";
+import { servicesCustomScreens, technicalServiceScreens, treasuryTableScreens } from "./services-screens";
+import { auditTableScreens, digitalMenuCustomScreens, digitalMenuTableScreens } from "./digital-audit-screens";
+import { warehouseCustomScreens, warehouseTableScreens } from "./warehouse-screens";
+import { accountingProductionCustomScreens, accountingTableScreens, productionTableScreens } from "./accounting-production-screens";
+import { hrCustomScreens, hrTableScreens } from "./hr-ats-screens";
+import { backupCustomScreens, smartReportCustomScreens, smartReportTableScreens } from "./reports-backup-screens";
+import { configCustomScreens, configTableScreens, toolsCustomScreens, toolsTableScreens } from "./tools-config-screens";
+import { extrasCustomScreens, extrasTableScreens, remoteSupportScreens } from "./extras-remote-screens";
 
 const sel = (opts: string[], label: string) => (
   <label>
@@ -31,6 +41,21 @@ const banks = ["Amazonas 000000000", "Austro", "Capital", "Citybank", "COFIEC", 
 const cards = ["American Express", "Bankard Bolivariano", "Diners Club", "Discover", "Interdin", "Mastercard", "PacifiCard", "visa"];
 
 export const tableScreens: Record<string, DataScreenConfig> = {
+  ...salesTableScreens,
+  ...purchaseTableScreens,
+  ...technicalServiceScreens,
+  ...treasuryTableScreens,
+  ...digitalMenuTableScreens,
+  ...auditTableScreens,
+  ...warehouseTableScreens,
+  ...accountingTableScreens,
+  ...productionTableScreens,
+  ...hrTableScreens,
+  ...smartReportTableScreens,
+  ...toolsTableScreens,
+  ...configTableScreens,
+  ...extrasTableScreens,
+  ...remoteSupportScreens,
   "administracion-empresa": {
     title: "Listado de las Empresas",
     columns: ["Estado", "Nombre", "R.U.C.", "Razón"],
@@ -405,6 +430,18 @@ function FirmaPage() {
 }
 
 export const customScreens: Record<string, () => ReactNode> = {
+  ...salesCustomScreens,
+  ...purchaseCustomScreens,
+  ...servicesCustomScreens,
+  ...digitalMenuCustomScreens,
+  ...warehouseCustomScreens,
+  ...accountingProductionCustomScreens,
+  ...hrCustomScreens,
+  ...smartReportCustomScreens,
+  ...backupCustomScreens,
+  ...toolsCustomScreens,
+  ...configCustomScreens,
+  ...extrasCustomScreens,
   "obten-tu-firma": FirmaPage,
   "clientes-reportes": ClientReports,
   "clientes-configuracion": WhatsappConfig,

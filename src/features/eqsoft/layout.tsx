@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { navigation, slugify } from "./navigation";
 import { useEqsoft } from "./store";
 import { FirmaDialog } from "./screens";
+import { AppBanner } from "./extras-remote-screens";
 import type { ReactNode } from "react";
 export function AppLayout({ children }: { children: ReactNode }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
@@ -87,7 +88,19 @@ export function AppLayout({ children }: { children: ReactNode }) {
             const isOpen = expanded.includes(item.label);
             const active =
               ("path" in item && item.path === path) ||
-              (item.label === "Ventas" && path === "/ventas") ||
+              (item.label === "Ventas" && (path === "/ventas" || path === "/modulo/ventas")) ||
+              (item.label === "Compras" && path === "/modulo/compras") ||
+              (item.label === "Tesorería" && path === "/modulo/tesoreria") ||
+              (item.label === "Menú Digital" && path === "/modulo/menu-digital") ||
+              (item.label === "Almacén" && path === "/modulo/almacen") ||
+              (item.label === "Contabilidad" && path === "/modulo/contabilidad") ||
+              (item.label === "Producción" && path === "/modulo/produccion") ||
+              (item.label === "Recursos Humanos" && path === "/modulo/recursos-humanos") ||
+              (item.label === "Reportes Inteligentes" && path === "/modulo/reportes-inteligentes") ||
+              (item.label === "Respaldo" && path === "/modulo/respaldo") ||
+              (item.label === "Herramientas" && path === "/modulo/herramientas") ||
+              (item.label === "Configuración" && path === "/modulo/configuracion") ||
+              (item.label === "Extras" && path === "/modulo/extras") ||
               (item.label === "Clientes" && path === "/clientes") ||
               (item.label === "Documentos SRI" && path === "/documentos");
             const cls = `nav-row ${"highlight" in item && item.highlight ? "highlight" : ""} ${"special" in item && item.special ? "special" : ""} ${active ? "active" : ""}`;
@@ -122,6 +135,8 @@ export function AppLayout({ children }: { children: ReactNode }) {
                     aria-expanded={isOpen}
                     onClick={() => {
                       if (collapsed) setCollapsed(false);
+                      if (["Ventas", "Compras", "Tesorería", "Menú Digital", "Almacén", "Contabilidad", "Producción", "Recursos Humanos", "Reportes Inteligentes", "Respaldo", "Herramientas", "Configuración", "Extras"].includes(item.label))
+                        navigate({ to: "/modulo/$slug", params: { slug: slugify(item.label) } });
                       setExpanded((prev) =>
                         prev.includes(item.label)
                           ? prev.filter((x) => x !== item.label)
@@ -163,6 +178,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         </div>
       </aside>
       <div className="app-main">
+        <AppBanner />
         <header className="app-topbar">
           <div className="topbar-left">
             <Button
