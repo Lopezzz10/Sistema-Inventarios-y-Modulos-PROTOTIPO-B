@@ -398,7 +398,7 @@ function ElectronicInvoices() {
 export function FirmaDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl p-0 overflow-hidden border-0 [&>button:last-child]:hidden">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto p-0 overflow-hidden border-0 [&>button:last-child]:hidden">
         <div className="relative tone-dark">
           <img src={firmaImg} alt="Dos profesionales firmando en una tablet" width={1280} height={768} className="absolute inset-0 w-full h-full object-cover opacity-40" />
           <div className="relative p-6">
@@ -412,6 +412,22 @@ export function FirmaDialog({ open, onOpenChange }: { open: boolean; onOpenChang
               <thead><tr><th>VIGENCIA</th><th>PRECIO (IVA INCLUIDO)</th></tr></thead>
               <tbody>{firmaPrices.map(([v, p]) => <tr key={v}><td>{v}</td><td>${p} USD</td></tr>)}</tbody>
             </table>
+            <section className="mt-6 rounded-lg bg-card text-card-foreground p-4">
+              <div className="flex justify-between items-center gap-3 flex-wrap">
+                <h3 className="font-bold text-base">Solicitudes de firma electrónica</h3>
+                <Button size="sm" className="tone-orange border-0" onClick={() => later("Solicitar firma electrónica")}><Plus />Solicitar firma electrónica</Button>
+              </div>
+              <div className="overflow-x-auto mt-3">
+                <table className="w-full text-sm">
+                  <thead className="text-left">
+                    <tr><th className="p-2">N.°</th><th className="p-2">Fecha de solicitud</th><th className="p-2">Solicitante</th><th className="p-2">Vigencia</th><th className="p-2">Estado</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td colSpan={5} className="p-4 text-center text-muted-foreground">No existen solicitudes registradas.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
           </div>
         </div>
       </DialogContent>
