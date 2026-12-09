@@ -1,24 +1,53 @@
-# Snapshot Lookalike Hunter
+# EQSOFT · Prototipo
 
-Implement exactly the screenshot and nothing else
+Prototipo de sistema de facturación, inventario y administración para comercios. Es una simulación en el navegador: no se conecta al SRI ni a servicios externos.
 
-This project was built with [Lovable](https://lovable.dev).
+## Módulos
 
-## Build with Lovable
+- **Inicio:** panel general.
+- **Ventas:** facturación simulada con IVA 15%, resumen de ventas, caja, proformas, notas de entrega y adicionales.
+- **Compras:** facturas de compra, gastos, categorías de gastos y proveedores.
+- **Servicio Técnicos:** registro de equipos para reparación o mantenimiento.
+- **Tesorería:** cuentas por cobrar y por pagar.
+- **Productos y Almacén:** inventario, precios, kardex, devoluciones, series y transportistas. Incluye ajuste masivo de precios.
+- **Menú Digital:** configuración y generador de códigos QR de demostración.
+- **Auditorías:** registro de revisiones internas.
+- **Contabilidad y Producción:** asientos, plan de cuentas, fórmulas y órdenes.
+- **Recursos Humanos:** empleados, asistencia, permisos, anticipos y bonos.
+- **Reporte ATS:** resumen simulado del anexo transaccional. No se envía al SRI.
+- **Reportes Inteligentes:** top de clientes y productos, utilidades estimadas y más.
+- **Respaldo:** descarga de datos en JSON.
+- **Herramientas, Configuración y Extras:** utilitarios, parámetros, banner y solicitudes de asistencia.
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/086f87d9-ae4e-4caa-b8aa-bb7a072e5860).
+Los módulos que todavía no están habilitados muestran un aviso de próxima fase.
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+## Requisitos
 
-## Development
+- [Bun](https://bun.sh) (recomendado) o Node.js 18 o superior.
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+## Instalación y uso
 
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+```bash
+bun install
+bun run dev        # servidor de desarrollo
+bun run build      # compilación de producción
+bun run test       # pruebas
+bun run lint       # revisión de código
 ```
+
+## Datos
+
+Los datos se guardan en el `localStorage` del navegador. Cada persona ve sus propios datos y no se comparten entre equipos. Para volver a los datos de demostración, usa **Herramientas › Utilitarios › Restaurar datos**.
+
+## Limitaciones
+
+- No hay facturación electrónica real, firma ni envío al SRI.
+- No hay conexión a equipos en Asistencia remota.
+- Los módulos no están conectados entre sí. Por ejemplo, una factura no descuenta stock en Almacén ni genera un asiento contable.
+
+## Estructura
+
+- `src/features/eqsoft/`: pantallas, navegación y lógica del prototipo.
+- `src/routes/`: rutas de la aplicación.
+- `src/hooks/`: hooks compartidos, como el de almacenamiento local.
+- `AGENTS.md`: reglas del proyecto para el desarrollo.
