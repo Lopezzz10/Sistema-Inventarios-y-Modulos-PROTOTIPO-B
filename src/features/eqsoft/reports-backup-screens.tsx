@@ -24,7 +24,7 @@ function initialRows(config: DataScreenConfig): Row[] {
 }
 
 function useTable(key: string, config: DataScreenConfig): Row[] {
-  return useLocalStorage<Row[]>(`eqsoft-screen-${key}-v1`, initialRows(config)).value;
+  return useLocalStorage<Row[]>(`eqsoft-screen-${key}-v2`, initialRows(config)).value;
 }
 
 const num = (v: string | undefined) => Number((v ?? "0").replace(/,/g, "")) || 0;
@@ -108,6 +108,7 @@ export const smartReportTableScreens: Record<string, DataScreenConfig> = {
     title: "Ranking de Vendedores",
     columns: ["Vendedor", "Facturas", "Monto vendido"],
     rows: [
+      ["Carla Benítez", "15", "2,910.50"],
       ["Andrea Molina", "24", "5,480.00"],
       ["Luis Vera", "17", "3,920.50"],
     ],

@@ -55,7 +55,7 @@ function DigitalMenuOverview() {
     cfg.columns.forEach((col, j) => (row[col] = r[j] ?? ""));
     return row;
   });
-  const { value: params } = useLocalStorage<Row[]>("eqsoft-screen-menu-digital-configuracion-v1", initial);
+  const { value: params } = useLocalStorage<Row[]>("eqsoft-screen-menu-digital-configuracion-v2", initial);
   const visible = params.filter((p) => p["Visible"] === "Sí").length;
 
   return (
@@ -235,6 +235,8 @@ export const auditTableScreens: Record<string, DataScreenConfig> = {
     subtitle: "Revisiones internas de ventas, inventario y caja",
     columns: ["Fecha", "Área", "Auditor", "Hallazgos", "Estado"],
     rows: [
+      ["2026-12-08", "Caja", "Luis Vera", "Sin novedades", "Cerrada"],
+      ["2026-12-09", "Bodega", "Andrea Molina", "Producto sin etiqueta", "Abierta"],
       ["2026-12-01", "Inventario", "Andrea Molina", "2 diferencias de stock", "Cerrada"],
       ["2026-12-05", "Caja", "Luis Vera", "Sin novedades", "Cerrada"],
       ["2026-12-08", "Facturación", "Andrea Molina", "1 factura sin comprobante", "En revisión"],

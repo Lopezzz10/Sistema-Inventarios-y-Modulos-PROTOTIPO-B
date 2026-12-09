@@ -17,6 +17,7 @@ export const technicalServiceScreens: Record<string, DataScreenConfig> = {
     subtitle: "Equipos recibidos para reparación o mantenimiento",
     columns: ["Fecha", "Cliente", "Equipo", "Técnico", "Diagnóstico", "Estado"],
     rows: [
+      ["2026-12-09", "Diego Salazar", "Monitor Samsung 24 pulgadas", "Luis Vera", "Sin imagen", "Entregado"],
       ["2026-12-07", "María Fernanda López", "Laptop Lenovo ThinkPad E14", "Luis Vera", "Cambio de disco SSD", "En reparación"],
       ["2026-12-08", "Comercial Andina S.A.", "Impresora Epson EcoTank L3250", "Andrea Molina", "Cabezal obstruido", "Recibido"],
     ],
@@ -38,6 +39,7 @@ export const treasuryTableScreens: Record<string, DataScreenConfig> = {
     title: "Créditos · Cuentas por Cobrar",
     columns: ["Cliente", "Documento", "Emisión", "Vencimiento", "Monto", "Saldo", "Estado"],
     rows: [
+      ["Ferretería El Tornillo", "001-001-000000118", "2026-11-05", "2026-12-05", "420.00", "420.00", "Vencida"],
       ["Comercial Andina S.A.", "001-001-000000125", "2026-11-20", "2026-12-20", "1,150.00", "600.00", "Abono parcial"],
       ["María Fernanda López", "001-001-000000131", "2026-12-01", "2026-12-31", "189.90", "189.90", "Pendiente"],
     ],
@@ -52,6 +54,7 @@ export const treasuryTableScreens: Record<string, DataScreenConfig> = {
     title: "Cuentas por Pagar",
     columns: ["Proveedor", "Factura", "Emisión", "Vencimiento", "Monto", "Saldo", "Estado"],
     rows: [
+      ["Redes del Pacífico", "003-001-000000412", "2026-12-09", "2027-01-09", "598.00", "598.00", "Pendiente"],
       ["Distribuidora Tecno S.A.", "001-001-000000841", "2026-12-03", "2027-01-03", "1,380.00", "1,380.00", "Pendiente"],
       ["Papelería Central", "002-001-000001127", "2026-12-07", "2027-01-07", "98.21", "0.00", "Pagada"],
     ],
@@ -97,8 +100,8 @@ function TreasuryOverview() {
   // Mismos storage keys que usan las tablas: el resumen refleja los cambios reales.
   const cxc = treasuryTableScreens["tesoreria-creditos-c-x-cobrar"]!;
   const cxp = treasuryTableScreens["tesoreria-cuentas-por-pagar"]!;
-  const { value: receivables } = useLocalStorage<Row[]>("eqsoft-screen-tesoreria-creditos-c-x-cobrar-v1", initialRows(cxc));
-  const { value: payables } = useLocalStorage<Row[]>("eqsoft-screen-tesoreria-cuentas-por-pagar-v1", initialRows(cxp));
+  const { value: receivables } = useLocalStorage<Row[]>("eqsoft-screen-tesoreria-creditos-c-x-cobrar-v2", initialRows(cxc));
+  const { value: payables } = useLocalStorage<Row[]>("eqsoft-screen-tesoreria-cuentas-por-pagar-v2", initialRows(cxp));
 
   const toCollect = receivables.reduce((s, r) => s + parseMoney(r["Saldo"]), 0);
   const toPay = payables.reduce((s, r) => s + parseMoney(r["Saldo"]), 0);

@@ -16,6 +16,7 @@ export const purchaseTableScreens: Record<string, DataScreenConfig> = {
     title: "Facturas de Compra",
     columns: ["Fecha", "Número", "Proveedor", "Subtotal", "IVA", "Total", "Estado"],
     rows: [
+      ["2026-12-09", "003-001-000000412", "Redes del Pacífico", "520.00", "78.00", "598.00", "Pendiente"],
       ["2026-12-03", "001-001-000000841", "Distribuidora Tecno S.A.", "1,200.00", "180.00", "1,380.00", "Pagada"],
       ["2026-12-07", "002-001-000001127", "Papelería Central", "85.40", "12.81", "98.21", "Pendiente"],
     ],
@@ -30,6 +31,7 @@ export const purchaseTableScreens: Record<string, DataScreenConfig> = {
     title: "Gastos",
     columns: ["Fecha", "Descripción", "Categoría", "Proveedor", "Monto"],
     rows: [
+      ["2026-12-09", "Resmas de papel", "Suministros", "Papelería Central", "18.75"],
       ["2026-12-05", "Pago de internet", "Servicios básicos", "Proveedor Net", "35.00"],
       ["2026-12-08", "Combustible de reparto", "Transporte", "Gasolinera Norte", "22.50"],
     ],
@@ -54,6 +56,7 @@ export const purchaseTableScreens: Record<string, DataScreenConfig> = {
     title: "Proveedores",
     columns: ["Nombre", "RUC", "Teléfono", "Correo", "Ciudad"],
     rows: [
+      ["Redes del Pacífico", "0991122334001", "04 255 8899", "ventas@redes.example", "Guayaquil"],
       ["Distribuidora Tecno S.A.", "1790011223001", "02 234 5678", "ventas@tecno.example", "Quito"],
       ["Papelería Central", "0992233445001", "04 230 1122", "info@papeleria.example", "Guayaquil"],
     ],
@@ -103,9 +106,9 @@ function PurchasesOverview() {
   const invoicesCfg = purchaseTableScreens["compras-facturas"]!;
   const expensesCfg = purchaseTableScreens["compras-gastos"]!;
   const providersCfg = purchaseTableScreens["compras-proveedores"]!;
-  const { value: invoices } = useLocalStorage<Row[]>("eqsoft-screen-compras-facturas-v1", initialRows(invoicesCfg));
-  const { value: expenses } = useLocalStorage<Row[]>("eqsoft-screen-compras-gastos-v1", initialRows(expensesCfg));
-  const { value: providers } = useLocalStorage<Row[]>("eqsoft-screen-compras-proveedores-v1", initialRows(providersCfg));
+  const { value: invoices } = useLocalStorage<Row[]>("eqsoft-screen-compras-facturas-v2", initialRows(invoicesCfg));
+  const { value: expenses } = useLocalStorage<Row[]>("eqsoft-screen-compras-gastos-v2", initialRows(expensesCfg));
+  const { value: providers } = useLocalStorage<Row[]>("eqsoft-screen-compras-proveedores-v2", initialRows(providersCfg));
 
   const purchased = invoices.reduce((s, r) => s + parseMoney(r["Total"]), 0);
   const spent = expenses.reduce((s, r) => s + parseMoney(r["Monto"]), 0);

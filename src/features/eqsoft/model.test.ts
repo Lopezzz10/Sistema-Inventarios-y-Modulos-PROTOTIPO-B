@@ -40,8 +40,8 @@ describe("Reglas de facturación EQSOFT", () => {
       authorizeInvoice(initialData, [{ productId: "p1", quantity: 1.5 }], "Consumidor final"),
     ).toThrow("entero positivo");
   });
-  it("incluye cinco productos y dos clientes iniciales", () => {
-    expect(initialData.products).toHaveLength(5);
-    expect(initialData.customers).toHaveLength(2);
+  it("incluye doce productos y ocho clientes iniciales", () => {
+    expect(initialData.products).toHaveLength(12);
+    expect(initialData.customers).toHaveLength(8);
   });
 });

@@ -21,7 +21,7 @@ function initialRows(config: DataScreenConfig): Row[] {
 
 /* Lee la misma clave de storage que usa la tabla: el resumen refleja los cambios reales. */
 function useTable(key: string, config: DataScreenConfig): Row[] {
-  return useLocalStorage<Row[]>(`eqsoft-screen-${key}-v1`, initialRows(config)).value;
+  return useLocalStorage<Row[]>(`eqsoft-screen-${key}-v2`, initialRows(config)).value;
 }
 
 const num = (v: string | undefined) => Number((v ?? "0").replace(/,/g, "")) || 0;
@@ -70,6 +70,8 @@ export const accountingTableScreens: Record<string, DataScreenConfig> = {
     title: "Registro de Asientos",
     columns: ["Fecha", "Número", "Cuenta", "Descripción", "Debe", "Haber"],
     rows: [
+      ["2026-12-07", "AS-0005", "1101 Caja", "Venta de contado", "655.16", "0.00"],
+      ["2026-12-07", "AS-0005", "4101 Ventas", "Venta de contado", "0.00", "655.16"],
       ["2026-12-01", "AS-0001", "1101 Caja", "Apertura de caja", "100.00", "0.00"],
       ["2026-12-01", "AS-0001", "3101 Capital", "Apertura de caja", "0.00", "100.00"],
       ["2026-12-08", "AS-0002", "4101 Ventas", "Ventas del día", "0.00", "245.50"],
@@ -86,6 +88,8 @@ export const accountingTableScreens: Record<string, DataScreenConfig> = {
     title: "Plan de Cuentas",
     columns: ["Código", "Cuenta", "Tipo", "Naturaleza"],
     rows: [
+      ["1102", "Bancos", "Activo", "Deudora"],
+      ["2101", "Proveedores", "Pasivo", "Acreedora"],
       ["1101", "Caja", "Activo", "Deudora"],
       ["1102", "Bancos", "Activo", "Deudora"],
       ["3101", "Capital", "Patrimonio", "Acreedora"],
@@ -236,6 +240,7 @@ export const productionTableScreens: Record<string, DataScreenConfig> = {
     title: "Órdenes de Producción",
     columns: ["Número", "Fecha", "Producto", "Cantidad", "Estado"],
     rows: [
+      ["OP-0003", "2026-12-09", "Kit de oficina", "15", "En proceso"],
       ["OP-0001", "2026-12-05", "Kit de oficina", "20", "Terminada"],
       ["OP-0002", "2026-12-09", "Paquete de impresión", "5", "En proceso"],
     ],
@@ -250,6 +255,7 @@ export const productionTableScreens: Record<string, DataScreenConfig> = {
     title: "Órdenes de Compra de Insumos",
     columns: ["Número", "Fecha", "Proveedor", "Monto", "Estado"],
     rows: [
+      ["OC-0003", "2026-12-09", "Distribuidora Tecno S.A.", "920.00", "Pendiente"],
       ["OC-0001", "2026-12-04", "Distribuidora Tecno S.A.", "640.00", "Recibida"],
       ["OC-0002", "2026-12-08", "Papelería Central", "120.00", "Pendiente"],
     ],

@@ -25,7 +25,7 @@ function initialRows(config: DataScreenConfig): Row[] {
 
 /* Lee la misma clave de storage que usa la tabla: el resumen refleja los cambios reales. */
 function useTable(key: string, config: DataScreenConfig): Row[] {
-  return useLocalStorage<Row[]>(`eqsoft-screen-${key}-v1`, initialRows(config)).value;
+  return useLocalStorage<Row[]>(`eqsoft-screen-${key}-v2`, initialRows(config)).value;
 }
 
 const num = (v: string | undefined) => Number((v ?? "0").replace(/,/g, "")) || 0;
@@ -74,6 +74,8 @@ export const hrTableScreens: Record<string, DataScreenConfig> = {
     title: "Empleados",
     columns: ["Código", "Nombre", "Cargo", "Sucursal", "Ingreso", "Estado"],
     rows: [
+      ["EMP-003", "Carla Benítez", "Cajera", "Matriz", "2024-06-15", "Activo"],
+      ["EMP-004", "Marco Tipán", "Bodeguero", "Matriz", "2025-02-01", "Activo"],
       ["EMP-001", "Andrea Molina", "Gerente de ventas", "Matriz", "2022-03-01", "Activo"],
       ["EMP-002", "Luis Vera", "Técnico de servicio", "Matriz", "2023-07-15", "Activo"],
     ],
@@ -103,6 +105,7 @@ export const hrTableScreens: Record<string, DataScreenConfig> = {
     title: "Bonos y Descuentos",
     columns: ["Fecha", "Empleado", "Tipo", "Concepto", "Monto"],
     rows: [
+      ["2026-12-05", "Carla Benítez", "Descuento", "Atrasos", "10.00"],
       ["2026-12-01", "Andrea Molina", "Bono", "Meta de ventas cumplida", "120.00"],
       ["2026-12-05", "Luis Vera", "Descuento", "Llegada tardía", "10.00"],
     ],
@@ -126,6 +129,7 @@ export const hrTableScreens: Record<string, DataScreenConfig> = {
     title: "Asistencias",
     columns: ["Fecha", "Empleado", "Entrada", "Salida", "Estado"],
     rows: [
+      ["2026-12-09", "Carla Benítez", "08:15", "17:00", "Atraso"],
       ["2026-12-08", "Andrea Molina", "08:02", "17:05", "Puntual"],
       ["2026-12-08", "Luis Vera", "08:25", "17:00", "Atraso"],
     ],

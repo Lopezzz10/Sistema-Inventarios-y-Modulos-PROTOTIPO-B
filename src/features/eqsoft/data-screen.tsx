@@ -73,7 +73,7 @@ export function DataScreen({ storageKey, config }: { storageKey: string; config:
       }),
     [c],
   );
-  const { value: rows, update } = useLocalStorage<Row[]>(`eqsoft-screen-${storageKey}-v1`, initial);
+  const { value: rows, update } = useLocalStorage<Row[]>(`eqsoft-screen-${storageKey}-v2`, initial);
   const [query, setQuery] = useState("");
   const [size, setSize] = useState(c.pageSize ?? 10);
   const [page, setPage] = useState(1);

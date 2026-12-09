@@ -21,7 +21,7 @@ function initialRows(config: DataScreenConfig): Row[] {
 }
 
 function useTable(key: string, config: DataScreenConfig): Row[] {
-  return useLocalStorage<Row[]>(`eqsoft-screen-${key}-v1`, initialRows(config)).value;
+  return useLocalStorage<Row[]>(`eqsoft-screen-${key}-v2`, initialRows(config)).value;
 }
 
 function Kpi({ tone, value, label, icon }: { tone: Tone; value: string; label: string; icon: ReactNode }) {
@@ -77,7 +77,8 @@ export const extrasTableScreens: Record<string, DataScreenConfig> = {
   "extras-entregados": {
     title: "Obsequios Entregados",
     columns: ["Fecha", "Cliente", "Obsequio", "Cantidad", "Responsable"],
-    rows: [["2026-12-06", "María Fernanda López", "Mouse inalámbrico", "1", "Andrea Molina"]],
+    rows: [
+      ["2026-12-08", "Comercial Andina S.A.", "Mouse inalámbrico", "2", "Luis Vera"],["2026-12-06", "María Fernanda López", "Mouse inalámbrico", "1", "Andrea Molina"]],
     actions: ["view", "delete"],
     buttons: [{ label: "+ Registrar entrega", tone: "blue", add: true }],
     addLabel: "Registrar entrega",
@@ -179,7 +180,8 @@ export const remoteSupportScreens: Record<string, DataScreenConfig> = {
     title: "Asistencia Remota",
     subtitle: "Solicitudes de soporte",
     columns: ["Fecha", "Cliente", "Equipo", "Problema", "Estado"],
-    rows: [["2026-12-08", "Comercial Andina S.A.", "PC de caja 2", "Sistema lento al facturar", "Atendida"]],
+    rows: [
+      ["2026-12-09", "Ferretería El Tornillo", "Impresora de bodega", "No imprime en red", "Pendiente"],["2026-12-08", "Comercial Andina S.A.", "PC de caja 2", "Sistema lento al facturar", "Atendida"]],
     actions: ["view", "edit", "delete"],
     actionPosition: "end",
     actionLabel: "Acciones",

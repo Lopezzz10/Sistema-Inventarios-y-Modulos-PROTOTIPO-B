@@ -75,6 +75,13 @@ export const initialData: AppData = {
       stock: 5,
       price: 275,
     },
+    { id: "p6", code: "PRD-006", name: "Disco SSD Kingston 480GB", category: "Componentes", stock: 30, price: 42 },
+    { id: "p7", code: "PRD-007", name: "Memoria RAM DDR4 8GB", category: "Componentes", stock: 35, price: 28 },
+    { id: "p8", code: "PRD-008", name: "Audífonos Logitech H390", category: "Accesorios", stock: 18, price: 34.9 },
+    { id: "p9", code: "PRD-009", name: "Router TP-Link Archer C6", category: "Redes", stock: 10, price: 52 },
+    { id: "p10", code: "PRD-010", name: "Cable de red Cat6 3m", category: "Redes", stock: 100, price: 4.5 },
+    { id: "p11", code: "PRD-011", name: "Tóner HP 105A", category: "Impresión", stock: 3, price: 61 },
+    { id: "p12", code: "PRD-012", name: "UPS Forza 750VA", category: "Energía", stock: 0, price: 68 },
   ],
   customers: [
     {
@@ -91,8 +98,14 @@ export const initialData: AppData = {
       email: "compras@andina.example",
       phone: "022345678",
     },
+    { id: "c3", name: "Juan Pablo Cevallos", document: "1723456789", email: "cliente3@example.com", phone: "0990000003", city: "Quito" },
+    { id: "c4", name: "Ana Lucía Rivera", document: "1004567890", email: "cliente4@example.com", phone: "0990000004", city: "Ibarra" },
+    { id: "c5", name: "Ferretería El Tornillo", document: "1791234567001", email: "cliente5@example.com", phone: "0990000005", city: "Quito" },
+    { id: "c6", name: "Diego Salazar", document: "0102345678", email: "cliente6@example.com", phone: "0990000006", city: "Cuenca" },
+    { id: "c7", name: "Unidad Educativa Horizonte", document: "1798765432001", email: "cliente7@example.com", phone: "0990000007", city: "Sangolquí" },
+    { id: "c8", name: "Gabriela Paredes", document: "1803456789", email: "cliente8@example.com", phone: "0990000008", city: "Ambato" },
   ],
-  invoices: [],
+  invoices: [{"id": "demo-10", "number": "001-001-000000010", "date": "2026-12-09T15:00:00.000Z", "customer": "Ana Lucía Rivera", "items": [{"name": "Mouse inalámbrico Logitech M185", "quantity": 4, "price": 18.5}], "subtotal": 74.0, "tax": 11.1, "total": 85.1}, {"id": "demo-9", "number": "001-001-000000009", "date": "2026-12-08T15:00:00.000Z", "customer": "Juan Pablo Cevallos", "items": [{"name": "Impresora Epson EcoTank L3250", "quantity": 1, "price": 275}, {"name": "Teclado mecánico Redragon K552", "quantity": 1, "price": 45}], "subtotal": 320, "tax": 48.0, "total": 368.0}, {"id": "demo-8", "number": "001-001-000000008", "date": "2026-12-07T15:00:00.000Z", "customer": "Comercial Andina S.A.", "items": [{"name": "Monitor Samsung 24 pulgadas", "quantity": 3, "price": 189.9}], "subtotal": 569.7, "tax": 85.46, "total": 655.16}, {"id": "demo-7", "number": "001-001-000000007", "date": "2026-12-06T15:00:00.000Z", "customer": "María Fernanda López", "items": [{"name": "Teclado mecánico Redragon K552", "quantity": 2, "price": 45}], "subtotal": 90, "tax": 13.5, "total": 103.5}, {"id": "demo-6", "number": "001-001-000000006", "date": "2026-12-05T15:00:00.000Z", "customer": "Diego Salazar", "items": [{"name": "Laptop Lenovo ThinkPad E14", "quantity": 1, "price": 850}, {"name": "Mouse inalámbrico Logitech M185", "quantity": 3, "price": 18.5}], "subtotal": 905.5, "tax": 135.83, "total": 1041.33}, {"id": "demo-5", "number": "001-001-000000005", "date": "2026-12-04T15:00:00.000Z", "customer": "Ferretería El Tornillo", "items": [{"name": "Impresora Epson EcoTank L3250", "quantity": 1, "price": 275}], "subtotal": 275, "tax": 41.25, "total": 316.25}, {"id": "demo-4", "number": "001-001-000000004", "date": "2026-12-03T15:00:00.000Z", "customer": "Ana Lucía Rivera", "items": [{"name": "Teclado mecánico Redragon K552", "quantity": 1, "price": 45}, {"name": "Mouse inalámbrico Logitech M185", "quantity": 1, "price": 18.5}], "subtotal": 63.5, "tax": 9.53, "total": 73.03}, {"id": "demo-3", "number": "001-001-000000003", "date": "2026-12-02T15:00:00.000Z", "customer": "Juan Pablo Cevallos", "items": [{"name": "Monitor Samsung 24 pulgadas", "quantity": 2, "price": 189.9}], "subtotal": 379.8, "tax": 56.97, "total": 436.77}, {"id": "demo-2", "number": "001-001-000000002", "date": "2026-12-01T15:00:00.000Z", "customer": "Comercial Andina S.A.", "items": [{"name": "Laptop Lenovo ThinkPad E14", "quantity": 1, "price": 850}], "subtotal": 850, "tax": 127.5, "total": 977.5}, {"id": "demo-1", "number": "001-001-000000001", "date": "2026-11-30T15:00:00.000Z", "customer": "María Fernanda López", "items": [{"name": "Mouse inalámbrico Logitech M185", "quantity": 2, "price": 18.5}], "subtotal": 37.0, "tax": 5.55, "total": 42.55}],
 };
 export const money = (value: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value);

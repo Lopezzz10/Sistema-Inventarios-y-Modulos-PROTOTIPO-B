@@ -46,6 +46,8 @@ export const salesTableScreens: Record<string, DataScreenConfig> = {
     title: "Movimientos de Caja",
     columns: ["Fecha", "Caja", "Tipo", "Concepto", "Monto"],
     rows: [
+      ["2026-12-09", "CJ-01", "Egreso", "Compra de suministros", "18.75"],
+      ["2026-12-09", "CJ-01", "Ingreso", "Venta de contado", "85.10"],
       ["2026-12-09", "CJ-01", "Ingreso", "Venta de contado", "125.50"],
       ["2026-12-09", "CJ-01", "Egreso", "Compra de suministros", "15.00"],
     ],
@@ -81,6 +83,7 @@ export const salesTableScreens: Record<string, DataScreenConfig> = {
     title: "Proformas",
     columns: ["Número", "Fecha", "Cliente", "Validez", "Total", "Estado"],
     rows: [
+      ["PF-000003", "2026-12-08", "Unidad Educativa Horizonte", "30 días", "4,887.50", "Aprobada"],
       ["PF-000001", "2026-12-05", "Comercial Andina S.A.", "15 días", "1,150.00", "Enviada"],
       ["PF-000002", "2026-12-07", "María Fernanda López", "7 días", "189.90", "Enviada"],
     ],
@@ -94,7 +97,8 @@ export const salesTableScreens: Record<string, DataScreenConfig> = {
   "ventas-notas-de-entrega": {
     title: "Notas de Entrega",
     columns: ["Fecha", "Número", "Cliente", "Dirección", "Total", "Estado"],
-    rows: [["2026-12-07", "NE-000001", "María Fernanda López", "Av. Amazonas N24-03, Quito", "850.00", "Entregada"]],
+    rows: [
+      ["2026-12-09", "NE-000002", "Ferretería El Tornillo", "Av. de la Prensa, Quito", "316.25", "Pendiente"],["2026-12-07", "NE-000001", "María Fernanda López", "Av. Amazonas N24-03, Quito", "850.00", "Entregada"]],
     actions: ["view", "edit", "delete"],
     actionPosition: "end",
     actionLabel: "Acciones",

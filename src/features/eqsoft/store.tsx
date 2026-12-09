@@ -3,7 +3,7 @@ import { useLocalStorage } from "@/hooks/use-local-storage";
 import { initialData, type AppData } from "./model";
 const Store = createContext<ReturnType<typeof useLocalStorage<AppData>> | null>(null);
 export function EqsoftProvider({ children }: { children: ReactNode }) {
-  const store = useLocalStorage("eqsoft-data-v1", initialData);
+  const store = useLocalStorage("eqsoft-data-v2", initialData);
   return <Store.Provider value={store}>{children}</Store.Provider>;
 }
 export function useEqsoft() {

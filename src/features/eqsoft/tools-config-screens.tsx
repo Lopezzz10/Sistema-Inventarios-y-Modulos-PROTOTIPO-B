@@ -23,7 +23,7 @@ function initialRows(config: DataScreenConfig): Row[] {
 }
 
 function useTable(key: string, config: DataScreenConfig): Row[] {
-  return useLocalStorage<Row[]>(`eqsoft-screen-${key}-v1`, initialRows(config)).value;
+  return useLocalStorage<Row[]>(`eqsoft-screen-${key}-v2`, initialRows(config)).value;
 }
 
 function Kpi({ tone, value, label, icon }: { tone: Tone; value: string; label: string; icon: ReactNode }) {

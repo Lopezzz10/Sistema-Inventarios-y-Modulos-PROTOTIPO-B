@@ -80,6 +80,8 @@ export const warehouseTableScreens: Record<string, DataScreenConfig> = {
     subtitle: "Entradas y salidas por producto",
     columns: ["Fecha", "Producto", "Tipo", "Cantidad", "Saldo"],
     rows: [
+      ["2026-12-07", "Monitor Samsung 24 pulgadas", "Salida", "3", "8"],
+      ["2026-12-09", "Mouse inalámbrico Logitech M185", "Salida", "4", "48"],
       ["2026-12-01", "Laptop Lenovo ThinkPad E14", "Entrada", "15", "15"],
       ["2026-12-06", "Laptop Lenovo ThinkPad E14", "Salida", "3", "12"],
       ["2026-12-02", "Mouse inalámbrico Logitech M185", "Entrada", "50", "50"],
@@ -92,7 +94,8 @@ export const warehouseTableScreens: Record<string, DataScreenConfig> = {
   "almacen-movimientos": {
     title: "Movimientos de Almacén",
     columns: ["Fecha", "Producto", "Tipo", "Cantidad", "Motivo"],
-    rows: [["2026-12-04", "Monitor Samsung 24 pulgadas", "Ajuste", "-1", "Producto dañado"]],
+    rows: [
+      ["2026-12-09", "Teclado mecánico Redragon K552", "Ingreso", "10", "Compra a proveedor"],["2026-12-04", "Monitor Samsung 24 pulgadas", "Ajuste", "-1", "Producto dañado"]],
     actions: ["edit", "delete"],
     buttons: [{ label: "+ Añadir", tone: "blue", add: true }],
     addLabel: "Añadir movimiento",
@@ -113,6 +116,7 @@ export const warehouseTableScreens: Record<string, DataScreenConfig> = {
     title: "Control de Series",
     columns: ["Serie", "Producto", "Estado", "Ubicación"],
     rows: [
+      ["SAM-24-0007", "Monitor Samsung 24 pulgadas", "Vendido", "Cliente"],
       ["LNV-E14-0001", "Laptop Lenovo ThinkPad E14", "Disponible", "Matriz"],
       ["LNV-E14-0002", "Laptop Lenovo ThinkPad E14", "Vendida", "—"],
     ],
