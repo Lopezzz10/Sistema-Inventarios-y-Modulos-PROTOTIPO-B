@@ -60,7 +60,7 @@ const actionMeta: Record<RowAction, { tone: Tone; icon: typeof Pencil; label: st
   reject: { tone: "red", icon: X, label: "Rechazar" },
 };
 
-export const later = (what: string) => toast.success(`${what} completado (simulado)`);
+export const later = (what: string) => toast.success(`${what} (simulado)`);
 
 export function DataScreen({ storageKey, config }: { storageKey: string; config: DataScreenConfig }) {
   const c = config;
