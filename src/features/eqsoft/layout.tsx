@@ -1,0 +1,279 @@
+import { useState } from "react";
+import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
+import {
+  Menu,
+  ChevronDown,
+  Search,
+  Bell,
+  CircleHelp,
+  ChevronRight,
+  ShieldCheck,
+  X,
+  Check,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { navigation, slugify } from "./navigation";
+import { useEqsoft } from "./store";
+import type { ReactNode } from "react";
+export function AppLayout({ children }: { children: ReactNode }) {
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  const navigate = useNavigate();
+  const { storageError, ready, data } = useEqsoft();
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobile, setMobile] = useState(false);
+  const [expanded, setExpanded] = useState<string[]>([]);
+  const [dialog, setDialog] = useState("");
+  const [query, setQuery] = useState("");
+  const toggle = () => {
+    if (window.innerWidth < 641) setMobile(!mobile);
+    else setCollapsed(!collapsed);
+  };
+  const close = () => setMobile(false);
+  const target = (parent: string, child: string) => {
+    if (parent === "Clientes" && child === "Clientes")
+      return (
+        <Link to="/clientes" onClick={close}>
+          {child}
+        </Link>
+      );
+    if (parent === "Ventas" && child === "Facturar")
+      return (
+        <Link to="/ventas" onClick={close}>
+          {child}
+        </Link>
+      );
+    if (parent === "Documentos SRI" && child === "Facturas Electrónicas")
+      return (
+        <Link to="/documentos" onClick={close}>
+          {child}
+        </Link>
+      );
+    if (parent === "Almacén" && child === "Existencia")
+      return (
+        <Link to="/productos" onClick={close}>
+          {child}
+        </Link>
+      );
+    if (
+      (parent === "Ventas" || parent === "Reportes Inteligentes") &&
+      (child === "Reportes" || child === "Inventario Valorado")
+    )
+      return (
+        <Link to="/reportes" onClick={close}>
+          {child}
+        </Link>
+      );
+    return (
+      <Link to="/modulo/$slug" params={{ slug: slugify(`${parent} ${child}`) }} onClick={close}>
+        {child}
+      </Link>
+    );
+  };
+  return (
+    <div className={`${collapsed ? "collapsed" : ""} ${mobile ? "mobile-open" : ""}`}>
+      {mobile && <div className="mobile-scrim" onClick={close} />}
+      <aside className="app-sidebar" aria-label="Menú principal">
+        <Link to="/" className="brand" onClick={close} aria-label="EQSOFT Inicio">
+          <div className="brand-symbol" />
+          <div className="brand-text">
+            <div className="brand-name">
+              E<b>Q</b>SOFT
+            </div>
+            <div className="brand-caption">FACTURACIÓN · INVENTARIO · CONTABILIDAD</div>
+          </div>
+        </Link>
+        <nav className="sidebar-scroll">
+          <div className="nav-caption">MENÚ PRINCIPAL</div>
+          {navigation.map((item) => {
+            const hasChildren = "children" in item && item.children;
+            const isOpen = expanded.includes(item.label);
+            const active =
+              ("path" in item && item.path === path) ||
+              (item.label === "Ventas" && path === "/ventas") ||
+              (item.label === "Clientes" && path === "/clientes") ||
+              (item.label === "Documentos SRI" && path === "/documentos");
+            const cls = `nav-row ${"highlight" in item && item.highlight ? "highlight" : ""} ${"special" in item && item.special ? "special" : ""} ${active ? "active" : ""}`;
+            const contents = (
+              <>
+                <item.icon />
+                <span className="nav-label">{item.label}</span>
+                {hasChildren && (
+                  <ChevronDown className={`nav-chevron ${isOpen ? "rotate-180" : ""}`} />
+                )}
+              </>
+            );
+            return (
+              <div key={item.label}>
+                {hasChildren ? (
+                  <Button
+                    variant="ghost"
+                    className={cls}
+                    title={item.label}
+                    aria-expanded={isOpen}
+                    onClick={() => {
+                      if (collapsed) setCollapsed(false);
+                      setExpanded((prev) =>
+                        prev.includes(item.label)
+                          ? prev.filter((x) => x !== item.label)
+                          : [...prev, item.label],
+                      );
+                    }}
+                  >
+                    {contents}
+                  </Button>
+                ) : "path" in item && (item.path === "/" || item.path === "/productos") ? (
+                  <Link to={item.path} className={cls} title={item.label} onClick={close}>
+                    {contents}
+                  </Link>
+                ) : (
+                  <Link
+                    to="/modulo/$slug"
+                    params={{ slug: slugify(item.label) }}
+                    className={cls}
+                    title={item.label}
+                    onClick={close}
+                  >
+                    {contents}
+                  </Link>
+                )}
+                {hasChildren && isOpen && (
+                  <div className="nav-children">
+                    {item.children?.map((child) => (
+                      <div key={child}>{target(item.label, child)}</div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </nav>
+        <div className="sidebar-bottom">
+          <span>Versión 2026</span>
+          <ShieldCheck size={13} />
+        </div>
+      </aside>
+      <div className="app-main">
+        <header className="app-topbar">
+          <div className="topbar-left">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="topbar-button"
+              onClick={toggle}
+              aria-label="Alternar menú"
+              title="Alternar menú"
+            >
+              {mobile ? <X /> : <Menu />}
+            </Button>
+            <span className="business-name">
+              COMERCIAL DEMO <ChevronDown className="inline ml-2" size={12} />
+            </span>
+            <form
+              className="topbar-search"
+              onSubmit={(e) => {
+                e.preventDefault();
+                navigate({ to: "/productos" });
+              }}
+            >
+              <Search size={15} />
+              <Input
+                aria-label="Buscar módulo"
+                placeholder="Buscar en EQSOFT…"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    const value = query.toLowerCase();
+                    if (value.includes("client")) navigate({ to: "/clientes" });
+                    else if (value.includes("venta") || value.includes("factur"))
+                      navigate({ to: "/ventas" });
+                    else navigate({ to: "/productos" });
+                  }
+                }}
+              />
+            </form>
+          </div>
+          <div className="topbar-right">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="topbar-button"
+              aria-label="Centro de ayuda"
+              title="Centro de ayuda"
+              onClick={() => setDialog("ayuda")}
+            >
+              <CircleHelp />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="topbar-button relative"
+              aria-label="Notificaciones"
+              title="Notificaciones"
+              onClick={() => setDialog("notificaciones")}
+            >
+              <Bell />
+              <span className="absolute top-1 right-2 w-1.5 h-1.5 rounded-full bg-highlight" />
+            </Button>
+            <div className="h-7 border-l border-primary-foreground/25" />
+            <div className="user-avatar">AD</div>
+            <div className="user-details">
+              Administrador<small>Cuenta de demostración</small>
+            </div>
+            <ChevronDown size={12} />
+          </div>
+        </header>
+        <main className="page-content">
+          {storageError && (
+            <p role="alert" className="mb-4 text-destructive text-sm">
+              No fue posible guardar en este navegador. Los cambios solo estarán disponibles durante
+              esta sesión.
+            </p>
+          )}
+          {!ready && (
+            <p className="sr-only" role="status">
+              Cargando datos locales
+            </p>
+          )}
+          {children}
+          <footer className="app-footer">
+            <span>
+              © 2026 <b>EQSOFT</b>. Todos los derechos reservados.
+            </span>
+            <span>
+              Hecho para hacer crecer tu negocio <span className="text-primary">♥</span>
+            </span>
+          </footer>
+        </main>
+      </div>
+      <Dialog open={!!dialog} onOpenChange={(open) => !open && setDialog("")}>
+        <DialogContent>
+          <DialogTitle>{dialog === "ayuda" ? "Centro de ayuda" : "Notificaciones"}</DialogTitle>
+          <DialogDescription>
+            {dialog === "ayuda" ? "EQSOFT · Cuenta de demostración" : "Actividad de tu negocio"}
+          </DialogDescription>
+          {dialog === "ayuda" ? (
+            <div className="space-y-3 text-sm">
+              <p>Para soporte, consulta al administrador de tu empresa.</p>
+              <p className="text-muted-foreground">
+                Las facturas de esta cuenta son simuladas y no se envían al SRI. Los datos se
+                guardan únicamente en este navegador.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-4 text-sm">
+              <p className="flex gap-2">
+                <Check className="text-primary" size={16} /> {data.invoices.length} facturas
+                simuladas registradas.
+              </p>
+              <p>{data.products.filter((p) => p.stock <= 5).length} productos con stock bajo.</p>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
