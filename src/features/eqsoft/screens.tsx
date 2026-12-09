@@ -398,7 +398,7 @@ function ElectronicInvoices() {
 export function FirmaDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto p-0 overflow-hidden border-0 [&>button:last-child]:hidden">
+      <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto p-0 border-0 [&>button:last-child]:hidden">
         <div className="relative tone-dark">
           <img src={firmaImg} alt="Dos profesionales firmando en una tablet" width={1280} height={768} className="absolute inset-0 w-full h-full object-cover opacity-40" />
           <div className="relative p-6">
@@ -406,13 +406,14 @@ export function FirmaDialog({ open, onOpenChange }: { open: boolean; onOpenChang
               <div className="brand-name text-primary-foreground!">E<b>Q</b>SOFT</div>
               <Button size="icon" className="tone-red" aria-label="Cerrar" onClick={() => onOpenChange(false)}><X /></Button>
             </div>
-            <DialogTitle className="text-3xl font-extrabold mt-6 text-center">¡FIRMA ELECTRÓNICA AL INSTANTE!</DialogTitle>
+            <DialogTitle className="text-2xl font-extrabold mt-2 text-center">¡FIRMA ELECTRÓNICA AL INSTANTE!</DialogTitle>
             <DialogDescription className="text-center text-highlight font-bold text-lg mt-1">¡OBTÉNLA EN SÓLO 5 MINUTOS!</DialogDescription>
-            <table className="price-table mt-5 max-w-md mx-auto">
+            <div className="grid gap-4 mt-4 md:grid-cols-[2fr_3fr] items-start">
+            <table className="price-table">
               <thead><tr><th>VIGENCIA</th><th>PRECIO (IVA INCLUIDO)</th></tr></thead>
               <tbody>{firmaPrices.map(([v, p]) => <tr key={v}><td>{v}</td><td>${p} USD</td></tr>)}</tbody>
             </table>
-            <section className="mt-6 rounded-lg bg-card text-card-foreground p-4">
+            <section className="min-w-0 mt-1 rounded-lg bg-card text-card-foreground p-4">
               <div className="flex justify-between items-center gap-3 flex-wrap">
                 <h3 className="font-bold text-base">Solicitudes de firma electrónica</h3>
                 <Button size="sm" className="tone-orange border-0" onClick={() => later("Solicitar firma electrónica")}><Plus />Solicitar firma electrónica</Button>
@@ -428,6 +429,7 @@ export function FirmaDialog({ open, onOpenChange }: { open: boolean; onOpenChang
                 </table>
               </div>
             </section>
+            </div>
           </div>
         </div>
       </DialogContent>
