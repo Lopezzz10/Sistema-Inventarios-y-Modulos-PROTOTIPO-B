@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
-import { Plus, Search, Pencil, Trash2, Users, Mail } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, Users, Eye } from "lucide-react";
+import { ToneButton, later } from "./data-screen";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,6 +36,7 @@ export function Customers() {
       document,
       email: String(form.get("email")).trim(),
       phone: String(form.get("phone")).trim(),
+      city: String(form.get("city") ?? "").trim(),
     };
     setData((prev) => ({
       ...prev,
@@ -48,19 +50,26 @@ export function Customers() {
   return (
     <>
       <PageHeader
-        title="Clientes"
+        title="Listado de Clientes"
         subtitle="Conoce a tus clientes y mantén sus datos actualizados."
         actions={
-          <Button
-            disabled={!ready}
-            onClick={() => {
-              setEditing(null);
-              setOpen(true);
-            }}
-          >
-            <Plus />
-            Nuevo cliente
-          </Button>
+          <>
+            <ToneButton tone="blue" onClick={() => later("Reporte")}>Reporte</ToneButton>
+            <ToneButton tone="blue" onClick={() => later("Envío Correo")}>Envío Correo</ToneButton>
+            <ToneButton tone="blue" onClick={() => later("Categorías")}>Categorías</ToneButton>
+            <Button
+              className="tone-green"
+              disabled={!ready}
+              onClick={() => {
+                setEditing(null);
+                setOpen(true);
+              }}
+            >
+              <Plus />
+              Añadir
+            </Button>
+            <ToneButton tone="orange" onClick={() => later("Carga Masiva")}>Carga Masiva</ToneButton>
+          </>
         }
       />
       <section className="panel">
@@ -82,20 +91,31 @@ export function Customers() {
           <table className="data-table">
             <thead>
               <tr>
-                <th>Cliente / Razón social</th>
-                <th>RUC / Cédula</th>
-                <th>Correo electrónico</th>
-                <th>Teléfono</th>
+                <th>Ver</th>
+                <th>Identificación</th>
+                <th>Tipo.ID</th>
+                <th>Nombre del Cliente</th>
+                <th>Ciudad</th>
                 <th>Acciones</th>
               </tr>
             </thead>
             <tbody>
               {filtered.map((c) => (
                 <tr key={c.id}>
-                  <td className="font-semibold">{c.name}</td>
+                  <td>
+                    <Button
+                      size="icon"
+                      className="tone-blue h-7 w-7"
+                      aria-label={`Ver ${c.name}`}
+                      onClick={() => toast.info(`${c.name} · ${c.email || "sin correo"} · ${c.phone || "sin teléfono"}`)}
+                    >
+                      <Eye />
+                    </Button>
+                  </td>
                   <td>{c.document}</td>
-                  <td className="text-muted-foreground">{c.email || "—"}</td>
-                  <td>{c.phone || "—"}</td>
+                  <td>{c.document.length === 13 ? "R.U.C." : "Cédula"}</td>
+                  <td className="font-semibold">{c.name}</td>
+                  <td>{c.city || "—"}</td>
                   <td>
                     <div className="flex gap-1">
                       <Button
@@ -158,6 +178,10 @@ export function Customers() {
               <label>
                 Correo electrónico
                 <Input type="email" name="email" defaultValue={editing?.email ?? ""} />
+              </label>
+              <label>
+                Ciudad
+                <Input name="city" defaultValue={editing?.city ?? ""} maxLength={60} />
               </label>
               <label>
                 Teléfono

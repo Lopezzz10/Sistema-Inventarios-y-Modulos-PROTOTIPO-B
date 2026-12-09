@@ -16,6 +16,7 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/compone
 import { Input } from "@/components/ui/input";
 import { navigation, slugify } from "./navigation";
 import { useEqsoft } from "./store";
+import { FirmaDialog } from "./screens";
 import type { ReactNode } from "react";
 export function AppLayout({ children }: { children: ReactNode }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
@@ -26,6 +27,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const [expanded, setExpanded] = useState<string[]>([]);
   const [dialog, setDialog] = useState("");
   const [query, setQuery] = useState("");
+  const [firma, setFirma] = useState(false);
   const toggle = () => {
     if (window.innerWidth < 641) setMobile(!mobile);
     else setCollapsed(!collapsed);
@@ -41,12 +43,6 @@ export function AppLayout({ children }: { children: ReactNode }) {
     if (parent === "Ventas" && child === "Facturar")
       return (
         <Link to="/ventas" onClick={close}>
-          {child}
-        </Link>
-      );
-    if (parent === "Documentos SRI" && child === "Facturas Electrónicas")
-      return (
-        <Link to="/documentos" onClick={close}>
           {child}
         </Link>
       );
@@ -106,7 +102,19 @@ export function AppLayout({ children }: { children: ReactNode }) {
             );
             return (
               <div key={item.label}>
-                {hasChildren ? (
+                {item.label === "Obtén tu firma!" ? (
+                  <Button
+                    variant="ghost"
+                    className={cls}
+                    title={item.label}
+                    onClick={() => {
+                      close();
+                      setFirma(true);
+                    }}
+                  >
+                    {contents}
+                  </Button>
+                ) : hasChildren ? (
                   <Button
                     variant="ghost"
                     className={cls}
@@ -249,6 +257,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
           </footer>
         </main>
       </div>
+      <FirmaDialog open={firma} onOpenChange={setFirma} />
       <Dialog open={!!dialog} onOpenChange={(open) => !open && setDialog("")}>
         <DialogContent>
           <DialogTitle>{dialog === "ayuda" ? "Centro de ayuda" : "Notificaciones"}</DialogTitle>

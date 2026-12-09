@@ -3,6 +3,8 @@ import { Construction, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader, pageHead } from "@/features/eqsoft/page";
 import { navigation, slugify } from "@/features/eqsoft/navigation";
+import { DataScreen } from "@/features/eqsoft/data-screen";
+import { customScreens, tableScreens } from "@/features/eqsoft/screens";
 function moduleName(slug: string) {
   for (const item of navigation) {
     if (slugify(item.label) === slug) return item.label;
@@ -21,6 +23,10 @@ export const Route = createFileRoute("/modulo/$slug")({
 });
 function Module() {
   const { slug } = Route.useParams();
+  const Custom = customScreens[slug];
+  if (Custom) return <Custom />;
+  const table = tableScreens[slug];
+  if (table) return <DataScreen key={slug} storageKey={slug} config={table} />;
   return (
     <>
       <PageHeader title={moduleName(slug)} subtitle="Próxima fase" />

@@ -12,6 +12,7 @@ export interface Customer {
   document: string;
   email: string;
   phone: string;
+  city?: string;
 }
 export interface CartItem {
   productId: string;

@@ -27,7 +27,7 @@ import {
 export const navigation = [
   { label: "Inicio", icon: Home, path: "/" },
   { label: "Obtén tu firma!", icon: FileSignature, highlight: true },
-  { label: "Administración", icon: Calculator, children: ["Resumen", "Configuración"] },
+  { label: "Administración", icon: Calculator, children: ["Empresa", "Sucursal", "Puntos de Emisión", "Bancos", "Tarjetas"] },
   {
     label: "Clientes",
     icon: Users,
