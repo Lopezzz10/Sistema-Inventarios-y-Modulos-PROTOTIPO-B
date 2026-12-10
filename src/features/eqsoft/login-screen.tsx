@@ -1,20 +1,30 @@
-// NUEVO ARCHIVO: pantalla de inicio de sesión.
+// Pantalla de inicio de sesión. NUEVO: dos accesos independientes (administrativo y meseros).
 import { useState, type FormEvent } from "react";
-import { LogIn } from "lucide-react";
+import { LogIn, UtensilsCrossed, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useAuth, ROLE_INFO, SEED_USERS } from "./auth";
+import { useAuth, ROLE_INFO, SEED_USERS, type LoginMode } from "./auth";
 
 export function LoginScreen() {
   const { login } = useAuth();
+  const [mode, setMode] = useState<LoginMode>("staff"); // NUEVO
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setError(login(username, password) ?? "");
+    setError(login(username, password, mode) ?? "");
   };
+
+  const switchMode = (next: LoginMode) => {
+    setMode(next);
+    setError("");
+    setUsername("");
+    setPassword("");
+  };
+
+  const demo = SEED_USERS.filter((u) => (mode === "mesero" ? u.role === "mesero" : u.role !== "mesero"));
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
@@ -27,19 +37,30 @@ export function LoginScreen() {
           <div className="brand-caption">FACTURACIÓN · INVENTARIO · CONTABILIDAD</div>
         </div>
 
+        {/* NUEVO: selector de acceso */}
+        <div className="tab-row mb-4" role="tablist" aria-label="Tipo de acceso">
+          <button role="tab" aria-selected={mode === "staff"} onClick={() => switchMode("staff")}>
+            <ShieldCheck className="inline mr-1" size={14} /> Administración y cajeros
+          </button>
+          <button role="tab" aria-selected={mode === "mesero"} onClick={() => switchMode("mesero")}>
+            <UtensilsCrossed className="inline mr-1" size={14} /> Meseros
+          </button>
+        </div>
+
         <section className="panel p-6">
-          <h1 className="text-xl font-semibold text-foreground">Iniciar sesión</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Ingresa con el usuario asignado por el administrador.</p>
+          <h1 className="text-xl font-semibold text-foreground">
+            {mode === "mesero" ? "Acceso de meseros" : "Iniciar sesión"}
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {mode === "mesero"
+              ? "Ingresa con tu usuario de mesero para atender mesas y pedidos."
+              : "Ingresa con el usuario asignado por el administrador."}
+          </p>
 
           <form onSubmit={submit} className="mt-5 space-y-4">
             <label className="grid gap-1 text-sm">
               Usuario
-              <Input
-                autoComplete="username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                required
-              />
+              <Input autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} required />
             </label>
             <label className="grid gap-1 text-sm">
               Contraseña
@@ -65,7 +86,7 @@ export function LoginScreen() {
         <section className="panel mt-4 p-4 text-xs">
           <h2 className="mb-2 font-semibold text-foreground">Cuentas iniciales de demostración</h2>
           <ul className="space-y-1 text-muted-foreground">
-            {SEED_USERS.map((u) => (
+            {demo.map((u) => (
               <li key={u.id}>
                 <b className="text-foreground">{u.username}</b> / {u.password} · {ROLE_INFO[u.role].label}
               </li>

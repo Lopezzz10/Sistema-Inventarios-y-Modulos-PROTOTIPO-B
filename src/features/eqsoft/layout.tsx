@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
 import {
   Menu,
@@ -28,6 +28,11 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const { storageError, ready, data } = useEqsoft();
   const { user, logout } = useAuth(); // NUEVO
   const allowed = canAccess(user, guardForPath(path)); // NUEVO: bloquea módulos sin permiso
+  // NUEVO: el mesero entra directo a sus mesas en lugar del dashboard de ventas.
+  useEffect(() => {
+    if (user?.role === "mesero" && path === "/")
+      navigate({ to: "/modulo/$slug", params: { slug: "restaurante-mesas" } });
+  }, [user, path, navigate]);
   const [collapsed, setCollapsed] = useState(false);
   const [mobile, setMobile] = useState(false);
   const [expanded, setExpanded] = useState<string[]>([]);
@@ -168,7 +173,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
                 )}
                 {hasChildren && isOpen && (
                   <div className="nav-children">
-                    {item.children?.map((child) => (
+                    {item.children?.filter((child) => canAccess(user, guardForPath(`/modulo/${slugify(`${item.label} ${child}`)}`))).map((child) => ( // NUEVO: submenús según permisos
                       <div key={child}>{target(item.label, child)}</div>
                     ))}
                   </div>

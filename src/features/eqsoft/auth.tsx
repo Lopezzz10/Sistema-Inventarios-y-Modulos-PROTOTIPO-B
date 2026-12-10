@@ -1,5 +1,5 @@
 // NUEVO ARCHIVO: inicio de sesión, roles y permisos de EQSOFT (simulado en el navegador).
-import { createContext, useCallback, useContext, useMemo, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from "react";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { navigation, slugify } from "./navigation";
 
@@ -16,6 +16,8 @@ export const AREAS = [
   { key: "reportes", label: "Reportes inteligentes" },
   { key: "finanzas", label: "Tesorería y contabilidad" },
   { key: "rrhh", label: "Recursos humanos" },
+  { key: "restaurante", label: "Restaurante · mesas, pedidos y cocina" }, // NUEVO
+  { key: "cobro-restaurante", label: "Restaurante · cobro de mesas" }, // NUEVO
 ] as const;
 
 export type Area = (typeof AREAS)[number]["key"];
@@ -26,9 +28,9 @@ export type Guard = Area | "configuracion" | "public";
 /* Roles                                                               */
 /* ------------------------------------------------------------------ */
 
-export type Role = "administrador" | "vendedor" | "inventario" | "personalizado";
+export type Role = "administrador" | "vendedor" | "inventario" | "mesero" | "personalizado"; // NUEVO: mesero
 
-export const ROLE_ORDER: Role[] = ["administrador", "vendedor", "inventario", "personalizado"];
+export const ROLE_ORDER: Role[] = ["administrador", "vendedor", "inventario", "mesero", "personalizado"];
 
 export const ROLE_INFO: Record<Role, { label: string; description: string; areas: Area[] | "all" }> = {
   administrador: {
@@ -38,14 +40,19 @@ export const ROLE_INFO: Record<Role, { label: string; description: string; areas
   },
   vendedor: {
     label: "Vendedor / Cajero",
-    description: "Ventas, clientes y consulta de productos.",
-    areas: ["ventas", "clientes", "productos"],
+    description: "Ventas, clientes, productos y cobro de mesas del restaurante.",
+    areas: ["ventas", "clientes", "productos", "restaurante", "cobro-restaurante"], // NUEVO: restaurante
   },
   inventario: {
     label: "Encargado de inventario y compras",
     description: "Productos, almacén, inventario y compras.",
     areas: ["productos", "inventario", "compras"],
   },
+  mesero: {
+    label: "Mesero",
+    description: "Mesas, pedidos y cocina. Ingresa por el acceso de Meseros.",
+    areas: ["restaurante"],
+  }, // NUEVO
   personalizado: {
     label: "Personalizado",
     description: "Permisos elegidos por el administrador para este usuario.",
@@ -76,6 +83,7 @@ export const SEED_USERS: AppUser[] = [
   { id: "u-admin", username: "admin", password: "admin123", name: "Andrea Molina", role: "administrador", areas: [], active: true },
   { id: "u-cajero", username: "cajero", password: "cajero123", name: "Luis Vera", role: "vendedor", areas: [], active: true },
   { id: "u-inventario", username: "inventario", password: "inventario123", name: "Carlos Mendoza", role: "inventario", areas: [], active: true },
+  { id: "u-mesero", username: "mesero", password: "mesero123", name: "Pedro Ortiz", role: "mesero", areas: [], active: true }, // NUEVO
 ];
 
 /* ------------------------------------------------------------------ */
@@ -120,6 +128,7 @@ const LABEL_GUARD: Record<string, Guard> = {
   Tesorería: "finanzas",
   Contabilidad: "finanzas",
   "Recursos Humanos": "rrhh",
+  Restaurante: "restaurante", // NUEVO
 };
 
 const PATH_LABEL: Record<string, string> = {
@@ -147,13 +156,35 @@ function topLabelForSlug(slug: string): string | null {
   return null;
 }
 
+// NUEVO: submenús que requieren un permiso propio dentro de su módulo.
+const CHILD_GUARD: Record<string, Guard> = { "restaurante-cobrar": "cobro-restaurante" };
+
 export function guardForPath(pathname: string): Guard {
   if (pathname.startsWith("/modulo/")) {
-    const label = topLabelForSlug(pathname.slice("/modulo/".length));
+    const slug = pathname.slice("/modulo/".length);
+    if (CHILD_GUARD[slug]) return CHILD_GUARD[slug];
+    const label = topLabelForSlug(slug);
     return label ? guardForLabel(label) : "configuracion";
   }
   const label = PATH_LABEL[pathname];
   return label ? guardForLabel(label) : "public";
+}
+
+export type LoginMode = "staff" | "mesero";
+
+// NUEVO: valida credenciales. Las cuentas de mesero sólo entran por el acceso de Meseros, y viceversa.
+export function findLogin(
+  users: AppUser[],
+  username: string,
+  password: string,
+  mode: LoginMode,
+): { user: AppUser } | { error: string } {
+  const found = users.find((u) => u.username === username.trim().toLowerCase());
+  if (!found || found.password !== password) return { error: "Usuario o contraseña incorrectos." };
+  if (!found.active) return { error: "Esta cuenta está desactivada. Consulta al administrador." };
+  if (mode === "mesero" && found.role !== "mesero") return { error: "Esta cuenta no es de mesero. Usa el acceso administrativo." };
+  if (mode === "staff" && found.role === "mesero") return { error: "Las cuentas de mesero ingresan por el acceso de Meseros." };
+  return { user: found };
 }
 
 export function initialsOf(name: string): string {
@@ -210,7 +241,7 @@ type AuthValue = {
   ready: boolean;
   users: AppUser[];
   user: AppUser | null;
-  login: (username: string, password: string) => string | null;
+  login: (username: string, password: string, mode?: LoginMode) => string | null;
   logout: () => void;
   saveUser: (input: UserInput, id?: string) => string | null;
   removeUser: (id: string) => string | null;
@@ -220,10 +251,18 @@ const AuthContext = createContext<AuthValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const usersStore = useLocalStorage<AppUser[]>("eqsoft-users-v1", SEED_USERS);
+  // NUEVO: navegadores con usuarios guardados antes del módulo de restaurante reciben la cuenta de mesero.
+  const savedUsers = usersStore.value;
+  const hasMesero = savedUsers.some((u) => u.role === "mesero");
+  const seedMesero = SEED_USERS.find((u) => u.role === "mesero")!;
   const sessionStore = useLocalStorage<string | null>("eqsoft-session-v1", null);
-  const users = usersStore.value;
+  const users = savedUsers;
   const sessionId = sessionStore.value;
   const setUsers = usersStore.update;
+  useEffect(() => {
+    if (usersStore.ready && !hasMesero)
+      setUsers((prev) => (prev.some((u) => u.role === "mesero") ? prev : [...prev, seedMesero]));
+  }, [usersStore.ready, hasMesero, setUsers, seedMesero]);
   const setSession = sessionStore.update;
   const ready = usersStore.ready && sessionStore.ready;
 
@@ -233,11 +272,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const login = useCallback(
-    (username: string, password: string) => {
-      const found = users.find((u) => u.username === username.trim().toLowerCase());
-      if (!found || found.password !== password) return "Usuario o contraseña incorrectos.";
-      if (!found.active) return "Esta cuenta está desactivada. Consulta al administrador.";
-      setSession(found.id);
+    (username: string, password: string, mode: LoginMode = "staff") => {
+      const result = findLogin(users, username, password, mode);
+      if ("error" in result) return result.error;
+      setSession(result.user.id);
       return null;
     },
     [users, setSession],

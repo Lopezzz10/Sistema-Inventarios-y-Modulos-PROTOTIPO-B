@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { PageHeader } from "./page";
 import { ToneButton, type Tone } from "./data-screen";
 import { expenseConnectedScreens } from "./expenses-screens"; // NUEVO
+import { restaurantConnectedScreens } from "./restaurant-screens"; // NUEVO
 import { useEqsoft } from "./store";
 import { money, payPurchase, registerPurchase, type PurchaseLine } from "./model";
 import { useAuth, ROLE_INFO } from "./auth";
@@ -413,4 +414,5 @@ export const connectedScreens: Record<string, () => ReactNode> = {
   "configuracion-usuarios": UsersScreen,
   ...cashConnectedScreens, // NUEVO: apertura y cierre de caja
   ...expenseConnectedScreens, // NUEVO: proveedores, gastos y categorías
+  ...restaurantConnectedScreens, // NUEVO: restaurante
 };

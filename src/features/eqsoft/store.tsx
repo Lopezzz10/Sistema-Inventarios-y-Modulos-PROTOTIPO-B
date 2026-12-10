@@ -15,6 +15,8 @@ export function EqsoftProvider({ children }: { children: ReactNode }) {
         suppliers: raw.value.suppliers ?? initialData.suppliers,
         expenses: raw.value.expenses ?? initialData.expenses,
         expenseCategories: raw.value.expenseCategories ?? initialData.expenseCategories,
+        restaurantTables: raw.value.restaurantTables ?? initialData.restaurantTables,
+        restaurantOrders: raw.value.restaurantOrders ?? [],
       },
     }),
     [raw.value, raw.ready, raw.storageError, raw.update],

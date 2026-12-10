@@ -23,6 +23,7 @@ import {
   Settings,
   Tags,
   MonitorSmartphone,
+  UtensilsCrossed, // NUEVO
 } from "lucide-react";
 export const navigation = [
   { label: "Inicio", icon: Home, path: "/" },
@@ -77,6 +78,7 @@ export const navigation = [
   },
   { label: "Servicio Técnicos", icon: UserCog },
   { label: "Tesorería", icon: Landmark, children: ["Créditos | C x Cobrar", "Cuentas por Pagar"] },
+  { label: "Restaurante", icon: UtensilsCrossed, children: ["Mesas", "Pedidos", "Cocina", "Cobrar"] }, // NUEVO
   { label: "Productos", icon: Package, path: "/productos" },
   { label: "Menú Digital", icon: FileDigit, children: ["Configuración", "Generar QR"] },
   { label: "AUDITORIAS", icon: FileSearch },

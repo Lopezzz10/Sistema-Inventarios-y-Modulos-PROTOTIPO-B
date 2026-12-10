@@ -26,6 +26,7 @@ export interface Invoice {
   seller?: string; // NUEVO: usuario en sesión que emitió la factura
   paymentMethod?: PaymentMethod; // NUEVO
   cashSessionId?: string; // NUEVO: caja abierta en la que se cobró
+  discount?: number; // NUEVO: descuento aplicado (restaurante)
   items: { name: string; quantity: number; price: number }[];
   subtotal: number;
   tax: number;
@@ -99,6 +100,31 @@ export interface Expense {
   cashSessionId?: string;
 }
 
+// NUEVO: restaurante. Mesas, pedidos por mesa y su paso por cocina hasta el cobro.
+export type TableStatus = "Libre" | "Ocupada";
+export interface RestaurantTable {
+  id: string;
+  name: string;
+  status: TableStatus;
+}
+export type OrderStatus = "Borrador" | "En preparación" | "Listo" | "Facturado";
+export interface OrderItem {
+  productId: string;
+  name: string;
+  quantity: number;
+  price: number;
+}
+export interface RestaurantOrder {
+  id: string;
+  number: string;
+  tableId: string;
+  waiter: string;
+  status: OrderStatus;
+  createdAt: string;
+  items: OrderItem[];
+  invoiceId?: string;
+}
+
 export interface AppData {
   products: Product[];
   customers: Customer[];
@@ -108,6 +134,8 @@ export interface AppData {
   suppliers: Supplier[]; // NUEVO
   expenses: Expense[]; // NUEVO
   expenseCategories: string[]; // NUEVO
+  restaurantTables: RestaurantTable[]; // NUEVO: restaurante
+  restaurantOrders: RestaurantOrder[]; // NUEVO: restaurante
 }
 export const initialData: AppData = {
   products: [
@@ -195,6 +223,15 @@ export const initialData: AppData = {
     { id: "e3", date: "2026-12-08T15:00:00.000Z", description: "Combustible de reparto", category: "Transporte", paymentMethod: "Tarjeta", amount: 22.5 },
   ], // NUEVO
   expenseCategories: ["Servicios básicos", "Transporte", "Suministros"], // NUEVO
+  restaurantTables: [
+    { id: "t1", name: "Mesa 1", status: "Libre" },
+    { id: "t2", name: "Mesa 2", status: "Libre" },
+    { id: "t3", name: "Mesa 3", status: "Libre" },
+    { id: "t4", name: "Mesa 4", status: "Libre" },
+    { id: "t5", name: "Mesa 5", status: "Libre" },
+    { id: "t6", name: "Mesa 6", status: "Libre" },
+  ], // NUEVO
+  restaurantOrders: [], // NUEVO
 };
 export const money = (value: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value);
@@ -445,4 +482,156 @@ export function removeExpenseCategory(data: AppData, name: string): AppData {
 // Gastos pagados con tarjeta o transferencia: salen del banco y afectan a Tesorería.
 export const bankExpensesTotal = (data: AppData): number =>
   round(data.expenses.filter((e) => e.paymentMethod !== "Efectivo").reduce((sum, e) => sum + e.amount, 0));
+
+/* ------------------------------------------------------------------ */
+/* NUEVO: restaurante — mesas, pedidos, cocina y cobro                 */
+/* ------------------------------------------------------------------ */
+
+const isOpenOrder = (o: RestaurantOrder) => o.status !== "Facturado";
+
+export const openOrderOf = (data: AppData, tableId: string) =>
+  data.restaurantOrders.find((o) => o.tableId === tableId && isOpenOrder(o));
+
+function orderById(data: AppData, id: string): RestaurantOrder {
+  const order = data.restaurantOrders.find((o) => o.id === id);
+  if (!order) throw new Error("Pedido no encontrado.");
+  return order;
+}
+
+const replaceOrder = (data: AppData, next: RestaurantOrder): AppData => ({
+  ...data,
+  restaurantOrders: data.restaurantOrders.map((o) => (o.id === next.id ? next : o)),
+});
+
+const setTableStatus = (data: AppData, tableId: string, status: TableStatus): AppData => ({
+  ...data,
+  restaurantTables: data.restaurantTables.map((t) => (t.id === tableId ? { ...t, status } : t)),
+});
+
+export function addRestaurantTable(data: AppData, name: string): AppData {
+  const clean = name.trim();
+  if (!clean) throw new Error("Escribe el nombre de la mesa.");
+  if (data.restaurantTables.some((t) => t.name.toLowerCase() === clean.toLowerCase()))
+    throw new Error("Ya existe una mesa con ese nombre.");
+  return { ...data, restaurantTables: [...data.restaurantTables, { id: crypto.randomUUID(), name: clean, status: "Libre" }] };
+}
+
+export function setRestaurantTableStatus(data: AppData, tableId: string, status: TableStatus): AppData {
+  if (status === "Libre" && openOrderOf(data, tableId)) throw new Error("La mesa tiene un pedido abierto.");
+  return setTableStatus(data, tableId, status);
+}
+
+export function removeRestaurantTable(data: AppData, tableId: string): AppData {
+  if (openOrderOf(data, tableId)) throw new Error("La mesa tiene un pedido abierto.");
+  return { ...data, restaurantTables: data.restaurantTables.filter((t) => t.id !== tableId) };
+}
+
+export function openRestaurantOrder(data: AppData, tableId: string, waiter: string): AppData {
+  if (!data.restaurantTables.some((t) => t.id === tableId)) throw new Error("Mesa no encontrada.");
+  if (!waiter.trim()) throw new Error("Indica el mesero que atiende.");
+  if (openOrderOf(data, tableId)) throw new Error("La mesa ya tiene un pedido abierto.");
+  const order: RestaurantOrder = {
+    id: crypto.randomUUID(),
+    number: `PED-${String(data.restaurantOrders.length + 1).padStart(4, "0")}`,
+    tableId,
+    waiter: waiter.trim(),
+    status: "Borrador",
+    createdAt: new Date().toISOString(),
+    items: [],
+  };
+  return setTableStatus({ ...data, restaurantOrders: [order, ...data.restaurantOrders] }, tableId, "Ocupada");
+}
+
+export function addOrderItem(data: AppData, orderId: string, productId: string, quantity: number): AppData {
+  const order = orderById(data, orderId);
+  if (order.status !== "Borrador") throw new Error("Solo se pueden añadir platos a un pedido en borrador.");
+  if (!Number.isInteger(quantity) || quantity <= 0) throw new Error("La cantidad debe ser un entero positivo.");
+  const product = data.products.find((p) => p.id === productId);
+  if (!product) throw new Error("Plato no encontrado.");
+  const current = order.items.find((i) => i.productId === productId)?.quantity ?? 0;
+  if (current + quantity > product.stock) throw new Error(`Solo hay ${product.stock} unidades de ${product.name}.`);
+  const items = current
+    ? order.items.map((i) => (i.productId === productId ? { ...i, quantity: i.quantity + quantity } : i))
+    : [...order.items, { productId, name: product.name, quantity, price: product.price }];
+  return replaceOrder(data, { ...order, items });
+}
+
+export function removeOrderItem(data: AppData, orderId: string, productId: string): AppData {
+  const order = orderById(data, orderId);
+  if (order.status !== "Borrador") throw new Error("Solo se pueden quitar platos de un pedido en borrador.");
+  return replaceOrder(data, { ...order, items: order.items.filter((i) => i.productId !== productId) });
+}
+
+export function sendOrderToKitchen(data: AppData, orderId: string): AppData {
+  const order = orderById(data, orderId);
+  if (order.status !== "Borrador") throw new Error("Este pedido ya fue enviado a cocina.");
+  if (!order.items.length) throw new Error("Agrega al menos un plato antes de enviar a cocina.");
+  return replaceOrder(data, { ...order, status: "En preparación" });
+}
+
+export function markOrderReady(data: AppData, orderId: string): AppData {
+  const order = orderById(data, orderId);
+  if (order.status !== "En preparación") throw new Error("El pedido no está en preparación.");
+  return replaceOrder(data, { ...order, status: "Listo" });
+}
+
+export function cancelRestaurantOrder(data: AppData, orderId: string): AppData {
+  const order = orderById(data, orderId);
+  if (order.status !== "Borrador") throw new Error("Solo se pueden cancelar pedidos en borrador.");
+  return setTableStatus(
+    { ...data, restaurantOrders: data.restaurantOrders.filter((o) => o.id !== orderId) },
+    order.tableId,
+    "Libre",
+  );
+}
+
+export function restaurantTotals(items: { price: number; quantity: number }[], discountPct: number) {
+  const subtotal = round(items.reduce((sum, i) => sum + i.price * i.quantity, 0));
+  const discount = round((subtotal * discountPct) / 100);
+  const base = round(subtotal - discount);
+  const tax = round(base * 0.15);
+  return { subtotal, discount, base, tax, total: round(base + tax) };
+}
+
+// Convierte el pedido en una factura simulada: descuenta stock, cobra en la caja abierta y libera la mesa.
+export function billRestaurantOrder(
+  data: AppData,
+  orderId: string,
+  opts: { discountPct: number; paymentMethod: PaymentMethod; customer: string; seller: string },
+): AppData {
+  const order = orderById(data, orderId);
+  if (order.status === "Facturado") throw new Error("Este pedido ya está facturado.");
+  if (order.status === "Borrador") throw new Error("Envía el pedido a cocina antes de cobrarlo.");
+  if (!Number.isFinite(opts.discountPct) || opts.discountPct < 0 || opts.discountPct > 100)
+    throw new Error("El descuento debe estar entre 0 y 100%.");
+  const session = openCashSession(data);
+  if (!session) throw new Error("Abre una caja antes de cobrar la mesa.");
+  for (const item of order.items) {
+    const product = data.products.find((p) => p.id === item.productId);
+    if (!product || item.quantity > product.stock) throw new Error(`Stock insuficiente de ${item.name}.`);
+  }
+  const totals = restaurantTotals(order.items, opts.discountPct);
+  const invoice: Invoice = {
+    id: crypto.randomUUID(),
+    number: `001-001-${String(data.invoices.length + 1).padStart(9, "0")}`,
+    date: new Date().toISOString(),
+    customer: opts.customer.trim() || "Consumidor final",
+    items: order.items.map((i) => ({ name: i.name, quantity: i.quantity, price: i.price })),
+    subtotal: totals.subtotal,
+    discount: totals.discount,
+    tax: totals.tax,
+    total: totals.total,
+    paymentMethod: opts.paymentMethod,
+    cashSessionId: session.id,
+    ...(opts.seller ? { seller: opts.seller } : {}),
+  };
+  const counts = new Map<string, number>();
+  for (const item of order.items) counts.set(item.productId, (counts.get(item.productId) ?? 0) + item.quantity);
+  const next: AppData = {
+    ...data,
+    products: data.products.map((p) => ({ ...p, stock: p.stock - (counts.get(p.id) ?? 0) })),
+    invoices: [invoice, ...data.invoices],
+  };
+  return setTableStatus(replaceOrder(next, { ...order, status: "Facturado", invoiceId: invoice.id }), order.tableId, "Libre");
+}
 
