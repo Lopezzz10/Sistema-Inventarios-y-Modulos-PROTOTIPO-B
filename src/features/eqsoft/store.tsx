@@ -3,7 +3,8 @@ import { useLocalStorage } from "@/hooks/use-local-storage";
 import { initialData, demoData, type AppData } from "./model";
 const Store = createContext<ReturnType<typeof useLocalStorage<AppData>> | null>(null);
 export function EqsoftProvider({ children }: { children: ReactNode }) {
-  const raw = useLocalStorage("eqsoft-data-v2", demoData); // NUEVO: arranca con los datos de demostración
+  // NUEVO: clave v3 para que los navegadores con datos v2 (anteriores al restaurante) carguen demoData.
+  const raw = useLocalStorage("eqsoft-data-v3", demoData);
   // NUEVO: datos guardados antes de existir las compras no traen "purchases"; se completan aquí.
   const store = useMemo(
     () => ({
