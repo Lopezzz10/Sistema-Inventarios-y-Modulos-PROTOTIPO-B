@@ -55,13 +55,13 @@ describe("Gastos conectados con caja y tesorería", () => {
 
 describe("Proveedores compartidos", () => {
   it("añade proveedores y rechaza nombres repetidos", () => {
-    const data = addSupplier(initialData, { name: "Nuevo Proveedor", ruc: "", phone: "", email: "", city: "Cuenca" });
+    const data = addSupplier(initialData, { name: "Nuevo Proveedor", ruc: "1700000000001", phone: "", email: "", city: "Cuenca" });
     expect(data.suppliers).toHaveLength(4);
-    expect(() => addSupplier(data, { name: "nuevo proveedor", ruc: "", phone: "", email: "", city: "" })).toThrow("Ya existe");
+    expect(() => addSupplier(data, { name: "nuevo proveedor", ruc: "1700000000002", phone: "", email: "", city: "" })).toThrow("Ya existe");
   });
 
   it("renombrar un proveedor actualiza sus compras registradas", () => {
-    const data = updateSupplier(initialData, "s1", { name: "Redes Pacífico SA", ruc: "", phone: "", email: "", city: "Guayaquil" });
+    const data = updateSupplier(initialData, "s1", { name: "Redes Pacífico SA", ruc: "0991122334001", phone: "", email: "", city: "Guayaquil" });
     expect(data.suppliers.find((s) => s.id === "s1")?.name).toBe("Redes Pacífico SA");
   });
 

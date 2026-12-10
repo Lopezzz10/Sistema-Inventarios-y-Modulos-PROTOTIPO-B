@@ -11,6 +11,7 @@ import { useEqsoft } from "./store";
 import { useAuth } from "./auth";
 import {
   money,
+  isProductActive,
   openCashSession,
   openOrderOf,
   addRestaurantTable,
@@ -165,7 +166,7 @@ export function RestaurantOrders() {
   const table = data.restaurantTables.find((t) => t.id === (tableId || data.restaurantTables[0]?.id));
   const order = table ? openOrderOf(data, table.id) : undefined;
   const editable = order?.status === "Borrador";
-  const dishes = data.products.filter((p) => p.stock > 0);
+  const dishes = data.products.filter((p) => p.stock > 0 && isProductActive(p));
   const totals = order ? restaurantTotals(order.items, 0) : null;
 
   const addDish = () => {

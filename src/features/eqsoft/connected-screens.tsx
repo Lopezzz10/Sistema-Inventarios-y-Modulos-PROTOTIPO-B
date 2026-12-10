@@ -1,3 +1,4 @@
+import { activeInvoices } from "./model"; // NUEVO
 // NUEVO ARCHIVO: pantallas que dependen de datos de otros módulos.
 //  - Compras (facturas): registra compras, suma stock en Almacén y crea cuentas por pagar.
 //  - Tesorería (cuentas por pagar): lee las compras pendientes y permite marcarlas como pagadas.
@@ -14,7 +15,7 @@ import { ToneButton, type Tone } from "./data-screen";
 import { expenseConnectedScreens } from "./expenses-screens"; // NUEVO
 import { restaurantConnectedScreens } from "./restaurant-screens"; // NUEVO
 import { useEqsoft } from "./store";
-import { money, payPurchase, registerPurchase, type PurchaseLine } from "./model";
+import { money, payPurchase, registerPurchase, annulPurchase, type PurchaseLine } from "./model";
 import { useAuth, ROLE_INFO } from "./auth";
 import { UsersScreen } from "./users-screens";
 import { cashConnectedScreens } from "./cash-screens"; // NUEVO
@@ -49,7 +50,8 @@ function ComprasFacturas() {
   const productName = (id: string) => data.products.find((p) => p.id === id)?.name ?? "—";
   const draftSubtotal = draft.reduce((s, l) => s + l.cost * l.quantity, 0);
   const pendingCount = data.purchases.filter((p) => p.status === "Pendiente").length;
-  const purchased = data.purchases.reduce((s, p) => s + p.total, 0);
+  // NUEVO: las compras anuladas no cuentan en el total comprado
+  const purchased = data.purchases.filter((p) => p.status !== "Anulada").reduce((s, p) => s + p.total, 0);
 
   const addLine = () => {
     const qty = Number(quantity);
@@ -82,6 +84,16 @@ function ComprasFacturas() {
       });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "No se pudo registrar la compra.");
+    }
+  };
+
+  // NUEVO: anula la compra y retira su stock; no se puede si ya se vendieron esas unidades.
+  const annul = (id: string, number: string) => {
+    try {
+      setData(annulPurchase(data, id));
+      toast.success(`Compra ${number} anulada`, { description: "El stock se ajustó y la compra salió de las cuentas por pagar." });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "No se pudo anular la compra.");
     }
   };
 
@@ -127,17 +139,15 @@ function ComprasFacturas() {
             <div className="flex flex-wrap items-end gap-3">
               <label className="text-xs font-medium grid gap-2">
                 Producto
-                <select
-                  className="native-select"
-                  value={productId}
-                  onChange={(e) => setProductId(e.target.value)}
-                >
+                <select className="native-select" value={productId} onChange={(e) => setProductId(e.target.value)}>
                   <option value="">Selecciona un producto</option>
-                  {data.products.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name} (stock {p.stock})
-                    </option>
-                  ))}
+                  {data.products
+                    .filter((p) => p.active !== false)
+                    .map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} (stock {p.stock})
+                      </option>
+                    ))}
                 </select>
               </label>
               <label className="text-xs font-medium grid gap-2">
@@ -220,6 +230,7 @@ function ComprasFacturas() {
                 <th>IVA</th>
                 <th>Total</th>
                 <th>Estado</th>
+                <th>Acción</th>
               </tr>
             </thead>
             <tbody>
@@ -233,6 +244,13 @@ function ComprasFacturas() {
                   <td>{money(p.tax)}</td>
                   <td>{money(p.total)}</td>
                   <td>{p.status}</td>
+                  <td>
+                    {p.status !== "Anulada" && (
+                      <Button size="sm" variant="outline" onClick={() => annul(p.id, p.number)} aria-label={`Anular compra ${p.number}`}>
+                        Anular
+                      </Button>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -344,7 +362,7 @@ function VendedoresScreen() {
   const { users } = useAuth();
   const { data } = useEqsoft();
   const sellers = users.filter((u) => u.role === "vendedor" || u.role === "administrador");
-  const salesOf = (name: string) => data.invoices.filter((i) => i.seller === name);
+  const salesOf = (name: string) => activeInvoices(data).filter((i) => i.seller === name);
   const totalSold = sellers.reduce((s, u) => s + salesOf(u.name).reduce((t, i) => t + i.total, 0), 0);
 
   return (

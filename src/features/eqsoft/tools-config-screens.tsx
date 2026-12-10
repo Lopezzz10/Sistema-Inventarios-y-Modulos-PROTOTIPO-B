@@ -1,3 +1,4 @@
+import { activeInvoices } from "./model"; // NUEVO
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Wallet, LineChart, Wrench, Users, Printer, Settings2, Mail, Package, ShieldCheck } from "lucide-react";
@@ -114,7 +115,7 @@ function ToolsOverview() {
 
 function Analysis() {
   const { data } = useEqsoft();
-  const avg = data.invoices.length ? data.invoices.reduce((s, i) => s + i.total, 0) / data.invoices.length : 0;
+  const avg = activeInvoices(data).length ? activeInvoices(data).reduce((s, i) => s + i.total, 0) / activeInvoices(data).length : 0;
   const noStock = data.products.filter((p) => p.stock === 0).length;
   return (
     <>

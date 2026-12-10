@@ -1,3 +1,4 @@
+import { activeInvoices } from "./model"; // NUEVO
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { UsersRound, CalendarOff, Wallet, Clock, Gavel, FileText } from "lucide-react";
@@ -294,8 +295,8 @@ function AtsReport() {
   const { data } = useEqsoft();
   const purchases = useTable("compras-facturas", purchaseTableScreens["compras-facturas"]!);
 
-  const salesBase = data.invoices.reduce((s, i) => s + i.subtotal, 0);
-  const salesIva = data.invoices.reduce((s, i) => s + i.tax, 0);
+  const salesBase = activeInvoices(data).reduce((s, i) => s + i.subtotal, 0);
+  const salesIva = activeInvoices(data).reduce((s, i) => s + i.tax, 0);
   const purchBase = purchases.reduce((s, p) => s + num(p["Subtotal"]), 0);
   const purchIva = purchases.reduce((s, p) => s + num(p["IVA"]), 0);
 
@@ -332,7 +333,7 @@ function AtsReport() {
             <tbody>
               <tr>
                 <td>Ventas con IVA 15%</td>
-                <td>{data.invoices.length}</td>
+                <td>{activeInvoices(data).length}</td>
                 <td>{fmt(salesBase)}</td>
                 <td>{fmt(salesIva)}</td>
               </tr>

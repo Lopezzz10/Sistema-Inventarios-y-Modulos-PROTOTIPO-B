@@ -1,3 +1,4 @@
+import { activeInvoices } from "./model"; // NUEVO
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { DollarSign, PackageX, Receipt, TrendingUp, Inbox, FileCheck2 } from "lucide-react";
@@ -152,10 +153,10 @@ function Kpi({ tone, value, label, icon }: { tone: Tone; value: string; label: s
 
 function SalesOverview() {
   const { data, ready } = useEqsoft();
-  const invoices = ready ? data.invoices : [];
+  const invoices = ready ? activeInvoices(data) : [];
   const total = invoices.reduce((sum, inv) => sum + inv.total, 0);
   const average = invoices.length ? total / invoices.length : 0;
-  const lowStock = data.products.filter((p) => p.stock <= 5).length;
+  const lowStock = data.products.filter((p) => p.stock <= (p.minStock ?? 5)).length;
   const recent = invoices.slice(0, 5);
 
   return (

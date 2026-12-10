@@ -165,7 +165,7 @@ function WarehouseOverview() {
   const { data } = useEqsoft();
   const units = data.products.reduce((s, p) => s + p.stock, 0);
   const value = data.products.reduce((s, p) => s + p.stock * p.price, 0);
-  const lowStock = data.products.filter((p) => p.stock <= 5).length;
+  const lowStock = data.products.filter((p) => p.stock <= (p.minStock ?? 5)).length;
 
   return (
     <>

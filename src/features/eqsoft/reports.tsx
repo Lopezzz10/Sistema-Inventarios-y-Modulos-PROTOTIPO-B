@@ -1,3 +1,5 @@
+import { activeInvoices, annulInvoice } from "./model"; // NUEVO
+import { toast as annulToast } from "sonner"; // NUEVO
 import { Download, FileCheck2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useEqsoft } from "./store";
@@ -6,7 +8,16 @@ import { PageHeader } from "./page";
 import { SalesChart } from "./dashboard";
 import { downloadFile, csv } from "./products";
 export function Documents() {
-  const { data } = useEqsoft();
+  const { data, setData } = useEqsoft();
+  // NUEVO: anula la factura y devuelve el stock al inventario
+  const annul = (id: string, number: string) => {
+    try {
+      setData(annulInvoice(data, id));
+      annulToast.success(`Factura ${number} anulada`, { description: "El stock de los productos se devolvió al inventario." });
+    } catch (error) {
+      annulToast.error(error instanceof Error ? error.message : "No se pudo anular la factura.");
+    }
+  };
   return (
     <>
       <PageHeader
@@ -15,12 +26,12 @@ export function Documents() {
         actions={
           <Button
             variant="outline"
-            disabled={!data.invoices.length}
+            disabled={!activeInvoices(data).length}
             onClick={() =>
               downloadFile(
                 "facturas.csv",
                 "Número,Fecha,Cliente,Subtotal,IVA,Total\n" +
-                  data.invoices
+                  activeInvoices(data)
                     .map((i) =>
                       [
                         i.number,
@@ -54,6 +65,7 @@ export function Documents() {
                 <th>IVA 15%</th>
                 <th>Total</th>
                 <th>Estado</th>
+                <th>Acción</th>
               </tr>
             </thead>
             <tbody>
@@ -66,14 +78,26 @@ export function Documents() {
                   <td>{money(i.tax)}</td>
                   <td className="font-semibold">{money(i.total)}</td>
                   <td>
-                    <span className="status">Autorizada · Simulado</span>
+                    <span className="status">{i.status === "Anulada" ? "Anulada" : "Autorizada · Simulado"}</span>
+                  </td>
+                  <td>
+                    {i.status !== "Anulada" && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => annul(i.id, i.number)}
+                        aria-label={`Anular factura ${i.number}`}
+                      >
+                        Anular
+                      </Button>
+                    )}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        {!data.invoices.length && (
+        {!activeInvoices(data).length && (
           <div className="empty-state">
             <FileCheck2 size={35} />
             <h3>Aún no hay facturas</h3>
@@ -81,7 +105,7 @@ export function Documents() {
           </div>
         )}
         <div className="table-foot">
-          {data.invoices.length} comprobantes · Sin validez tributaria
+          {activeInvoices(data).length} comprobantes · Sin validez tributaria
         </div>
       </section>
     </>
@@ -89,7 +113,7 @@ export function Documents() {
 }
 export function Reports() {
   const { data } = useEqsoft();
-  const sales = data.invoices.reduce((s, i) => s + i.total, 0);
+  const sales = activeInvoices(data).reduce((s, i) => s + i.total, 0);
   return (
     <>
       <PageHeader
@@ -101,7 +125,7 @@ export function Reports() {
             onClick={() =>
               downloadFile(
                 "resumen-eqsoft.csv",
-                `Indicador,Valor\nVentas,${sales}\nFacturas,${data.invoices.length}\nValor de inventario,${data.products.reduce((s, p) => s + p.stock * p.price, 0)}`,
+                `Indicador,Valor\nVentas,${sales}\nFacturas,${activeInvoices(data).length}\nValor de inventario,${data.products.reduce((s, p) => s + p.stock * p.price, 0)}`,
               )
             }
           >
@@ -117,7 +141,7 @@ export function Reports() {
         </section>
         <section className="panel report-stat">
           <p>Facturas registradas</p>
-          <strong>{data.invoices.length}</strong>
+          <strong>{activeInvoices(data).length}</strong>
         </section>
         <section className="panel report-stat">
           <p>Inventario valorado (precio de venta)</p>

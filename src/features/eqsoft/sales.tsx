@@ -19,6 +19,7 @@ import {
   totals,
   money,
   openCashSession,
+  isProductActive,
   PAYMENT_METHODS,
   type CartItem,
   type Invoice,
@@ -34,10 +35,12 @@ export function Sales() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [customer, setCustomer] = useState("");
   const [receipt, setReceipt] = useState<Invoice | null>(null);
-  const filtered = data.products.filter((p) =>
+  const filtered = data.products.filter((p) => isProductActive(p) &&
     `${p.name} ${p.code}`.toLowerCase().includes(query.toLowerCase()),
   );
-  const amounts = totals(data.products, cart);
+  const [discount, setDiscount] = useState("0"); // NUEVO: descuento en %
+  const pct = Number(discount) || 0; // NUEVO
+  const amounts = totals(data.products, cart, pct);
   const change = (id: string, quantity: number) => {
     const product = data.products.find((p) => p.id === id);
     if (!product) return;
@@ -65,10 +68,12 @@ export function Sales() {
       const result = authorizeInvoice(data, cart, selected?.name ?? "Consumidor final", user?.name ?? "", {
         paymentMethod: payment,
         cashSessionId: session.id,
+        discountPct: pct, // NUEVO
       }); // NUEVO
       setData(result);
       setReceipt(result.invoices[0] ?? null);
       setCart([]);
+      setDiscount("0"); // NUEVO
       toast.success("Factura Autorizada (Simulado)", {
         description: "El stock se ha actualizado. No se envió al SRI.",
       });
@@ -201,6 +206,19 @@ export function Sales() {
                 ))}
               </select>
             </label>
+            <label className="text-xs font-medium">
+              Descuento (%)
+              <Input
+                type="number"
+                min={0}
+                max={100}
+                step="0.5"
+                aria-label="Descuento en porcentaje"
+                className="mt-2"
+                value={discount}
+                onChange={(e) => setDiscount(e.target.value)}
+              />
+            </label>
             {!cart.length ? (
               <div className="empty-state">
                 <ShoppingCart size={31} />
@@ -268,7 +286,11 @@ export function Sales() {
                 <span>{money(amounts.subtotal)}</span>
               </div>
               <div>
-                <span className="text-muted-foreground">IVA (15%)</span>
+                <span className="text-muted-foreground">Descuento ({pct}%)</span>
+                <span>- {money(amounts.discount)}</span>
+              </div>
+              <div>
+                <span className="text-muted-foreground">IVA</span>
                 <span>{money(amounts.tax)}</span>
               </div>
               <div className="grand-total">

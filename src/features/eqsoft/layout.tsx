@@ -1,3 +1,4 @@
+import { activeInvoices } from "./model"; // NUEVO
 import { useEffect, useState } from "react";
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
 import {
@@ -321,10 +322,10 @@ export function AppLayout({ children }: { children: ReactNode }) {
           ) : (
             <div className="space-y-4 text-sm">
               <p className="flex gap-2">
-                <Check className="text-primary" size={16} /> {data.invoices.length} facturas
+                <Check className="text-primary" size={16} /> {activeInvoices(data).length} facturas
                 simuladas registradas.
               </p>
-              <p>{data.products.filter((p) => p.stock <= 5).length} productos con stock bajo.</p>
+              <p>{data.products.filter((p) => p.stock <= (p.minStock ?? 5)).length} productos con stock bajo.</p>
             </div>
           )}
         </DialogContent>

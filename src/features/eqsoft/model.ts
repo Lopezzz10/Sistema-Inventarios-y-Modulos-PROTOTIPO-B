@@ -5,6 +5,9 @@ export interface Product {
   category: string;
   stock: number;
   price: number;
+  taxRate?: number; // NUEVO: IVA del producto (0, 5 o 15). Por defecto 15.
+  minStock?: number; // NUEVO: stock mínimo para alerta. Por defecto 5.
+  active?: boolean; // NUEVO: false = inactivo (no se vende ni se compra). Por defecto activo.
 }
 export interface Customer {
   id: string;
@@ -27,8 +30,9 @@ export interface Invoice {
   paymentMethod?: PaymentMethod; // NUEVO
   cashSessionId?: string; // NUEVO: caja abierta en la que se cobró
   discount?: number; // NUEVO: descuento aplicado (restaurante)
-  items: { name: string; quantity: number; price: number }[];
+  items: { productId?: string; name: string; quantity: number; price: number }[]; // NUEVO: productId
   subtotal: number;
+  status?: "Emitida" | "Anulada"; // NUEVO
   tax: number;
   total: number;
 }
@@ -69,7 +73,7 @@ export interface Purchase {
   subtotal: number;
   tax: number;
   total: number;
-  status: "Pendiente" | "Pagada";
+  status: "Pendiente" | "Pagada" | "Anulada"; // NUEVO: Anulada
 }
 
 export interface PurchaseLine {
@@ -113,6 +117,7 @@ export interface OrderItem {
   name: string;
   quantity: number;
   price: number;
+  taxRate?: number; // NUEVO
 }
 export interface RestaurantOrder {
   id: string;
@@ -236,25 +241,39 @@ export const initialData: AppData = {
 export const money = (value: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value);
 const round = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
-export function totals(products: Product[], cart: CartItem[]) {
-  const subtotal = round(
-    cart.reduce(
-      (sum, item) =>
-        sum + (products.find((p) => p.id === item.productId)?.price ?? 0) * item.quantity,
-      0,
-    ),
-  );
-  const tax = round(subtotal * 0.15);
-  return { subtotal, tax, total: round(subtotal + tax) };
+// NUEVO: reglas de producto con valores por defecto para los datos existentes.
+export const taxRateOf = (p: Product | undefined) => p?.taxRate ?? 15;
+export const minStockOf = (p: Product) => p.minStock ?? 5;
+export const isProductActive = (p: Product) => p.active !== false;
+// NUEVO: sólo las facturas que no fueron anuladas cuentan en totales e indicadores.
+export const activeInvoices = (data: AppData) => data.invoices.filter((i) => i.status !== "Anulada");
+
+// Subtotal bruto, descuento (sobre el subtotal) e IVA de cada producto sobre su base neta.
+export function totals(products: Product[], cart: CartItem[], discountPct = 0) {
+  let subtotal = 0;
+  let tax = 0;
+  const factor = 1 - discountPct / 100;
+  for (const item of cart) {
+    const product = products.find((p) => p.id === item.productId);
+    const gross = round((product?.price ?? 0) * item.quantity);
+    subtotal = round(subtotal + gross);
+    tax = round(tax + (gross * factor * taxRateOf(product)) / 100);
+  }
+  const discount = round((subtotal * discountPct) / 100);
+  return { subtotal, discount, tax, total: round(subtotal - discount + tax) };
 }
+
 export function authorizeInvoice(
   data: AppData,
   cart: CartItem[],
   customer: string,
   seller = "",
-  cash: { paymentMethod?: PaymentMethod; cashSessionId?: string } = {}, // NUEVO
+  options: { paymentMethod?: PaymentMethod; cashSessionId?: string; discountPct?: number } = {}, // NUEVO: descuento
 ): AppData {
   if (!cart.length) throw new Error("Agrega al menos un producto.");
+  const discountPct = options.discountPct ?? 0;
+  if (!Number.isFinite(discountPct) || discountPct < 0 || discountPct > 100)
+    throw new Error("El descuento debe estar entre 0 y 100%.");
   const counts = new Map<string, number>();
   for (const item of cart) {
     if (!Number.isInteger(item.quantity) || item.quantity <= 0)
@@ -263,20 +282,26 @@ export function authorizeInvoice(
   }
   const items = [...counts].map(([id, quantity]) => {
     const product = data.products.find((p) => p.id === id);
-    if (!product || quantity > product.stock)
-      throw new Error("Stock insuficiente para completar la factura.");
-    return { name: product.name, quantity, price: product.price };
+    if (!product) throw new Error("Stock insuficiente para completar la factura.");
+    if (!isProductActive(product)) throw new Error(`${product.name} está inactivo.`);
+    if (quantity > product.stock) throw new Error("Stock insuficiente para completar la factura.");
+    return { productId: product.id, name: product.name, quantity, price: product.price };
   });
+  const amounts = totals(data.products, cart, discountPct);
   const invoice: Invoice = {
     id: crypto.randomUUID(),
     number: `001-001-${String(data.invoices.length + 1).padStart(9, "0")}`,
     date: new Date().toISOString(),
     customer,
     items,
-    ...totals(data.products, cart),
-    ...(seller ? { seller } : {}), // NUEVO
-    ...(cash.paymentMethod ? { paymentMethod: cash.paymentMethod } : {}), // NUEVO
-    ...(cash.cashSessionId ? { cashSessionId: cash.cashSessionId } : {}), // NUEVO
+    subtotal: amounts.subtotal,
+    discount: amounts.discount,
+    tax: amounts.tax,
+    total: amounts.total,
+    status: "Emitida",
+    ...(seller ? { seller } : {}),
+    ...(options.paymentMethod ? { paymentMethod: options.paymentMethod } : {}),
+    ...(options.cashSessionId ? { cashSessionId: options.cashSessionId } : {}),
   };
   return {
     ...data,
@@ -293,6 +318,7 @@ export function registerPurchase(data: AppData, supplierId: string, lines: Purch
   const items: PurchaseItem[] = lines.map((line) => {
     const product = data.products.find((p) => p.id === line.productId);
     if (!product) throw new Error("Producto no encontrado.");
+    if (!isProductActive(product)) throw new Error(`${product.name} está inactivo.`); // NUEVO
     if (!Number.isInteger(line.quantity) || line.quantity <= 0)
       throw new Error("La cantidad debe ser un entero positivo.");
     if (!Number.isFinite(line.cost) || line.cost < 0) throw new Error("El costo unitario no es válido.");
@@ -404,6 +430,9 @@ function checkSupplier(data: AppData, input: SupplierInput, id?: string) {
   if (!name) throw new Error("Escribe el nombre del proveedor.");
   if (data.suppliers.some((s) => s.id !== id && s.name.toLowerCase() === name.toLowerCase()))
     throw new Error("Ya existe un proveedor con ese nombre.");
+  const ruc = input.ruc.trim(); // NUEVO: el RUC es obligatorio y no se repite
+  if (!ruc) throw new Error("Escribe el RUC del proveedor.");
+  if (data.suppliers.some((s) => s.id !== id && s.ruc === ruc)) throw new Error("Ya existe un proveedor con ese RUC.");
   return { ...input, name, ruc: input.ruc.trim(), phone: input.phone.trim(), email: input.email.trim(), city: input.city.trim() };
 }
 
@@ -548,11 +577,12 @@ export function addOrderItem(data: AppData, orderId: string, productId: string, 
   if (!Number.isInteger(quantity) || quantity <= 0) throw new Error("La cantidad debe ser un entero positivo.");
   const product = data.products.find((p) => p.id === productId);
   if (!product) throw new Error("Plato no encontrado.");
+  if (!isProductActive(product)) throw new Error(`${product.name} está inactivo.`);
   const current = order.items.find((i) => i.productId === productId)?.quantity ?? 0;
   if (current + quantity > product.stock) throw new Error(`Solo hay ${product.stock} unidades de ${product.name}.`);
   const items = current
     ? order.items.map((i) => (i.productId === productId ? { ...i, quantity: i.quantity + quantity } : i))
-    : [...order.items, { productId, name: product.name, quantity, price: product.price }];
+    : [...order.items, { productId, name: product.name, quantity, price: product.price, taxRate: taxRateOf(product) }];
   return replaceOrder(data, { ...order, items });
 }
 
@@ -585,12 +615,12 @@ export function cancelRestaurantOrder(data: AppData, orderId: string): AppData {
   );
 }
 
-export function restaurantTotals(items: { price: number; quantity: number }[], discountPct: number) {
+export function restaurantTotals(items: { price: number; quantity: number; taxRate?: number }[], discountPct: number) {
   const subtotal = round(items.reduce((sum, i) => sum + i.price * i.quantity, 0));
   const discount = round((subtotal * discountPct) / 100);
-  const base = round(subtotal - discount);
-  const tax = round(base * 0.15);
-  return { subtotal, discount, base, tax, total: round(base + tax) };
+  const factor = 1 - discountPct / 100;
+  const tax = round(items.reduce((sum, i) => sum + (i.price * i.quantity * factor * (i.taxRate ?? 15)) / 100, 0));
+  return { subtotal, discount, base: round(subtotal - discount), tax, total: round(subtotal - discount + tax) };
 }
 
 // Convierte el pedido en una factura simulada: descuenta stock, cobra en la caja abierta y libera la mesa.
@@ -616,7 +646,7 @@ export function billRestaurantOrder(
     number: `001-001-${String(data.invoices.length + 1).padStart(9, "0")}`,
     date: new Date().toISOString(),
     customer: opts.customer.trim() || "Consumidor final",
-    items: order.items.map((i) => ({ name: i.name, quantity: i.quantity, price: i.price })),
+    items: order.items.map((i) => ({ productId: i.productId, name: i.name, quantity: i.quantity, price: i.price })),
     subtotal: totals.subtotal,
     discount: totals.discount,
     tax: totals.tax,
@@ -699,4 +729,103 @@ export const demoData: AppData = {
     },
   ],
 };
+
+/* ------------------------------------------------------------------ */
+/* NUEVO: productos (alta, edición, inactivación) y anulaciones        */
+/* ------------------------------------------------------------------ */
+
+export const TAX_RATES = [0, 5, 15];
+
+export interface ProductInput {
+  code: string;
+  name: string;
+  category: string;
+  price: number;
+  taxRate: number;
+  minStock: number;
+  stock?: number; // solo al crear; el stock después se ajusta con compras y ventas
+}
+
+export function saveProduct(data: AppData, input: ProductInput, id?: string): AppData {
+  const code = input.code.trim();
+  const name = input.name.trim();
+  const category = input.category.trim() || "General";
+  if (!code) throw new Error("Escribe el código del producto.");
+  if (!name) throw new Error("Escribe el nombre del producto.");
+  if (!Number.isFinite(input.price) || input.price < 0) throw new Error("El precio no es válido.");
+  if (!TAX_RATES.includes(input.taxRate)) throw new Error("El IVA debe ser 0%, 5% o 15%.");
+  if (!Number.isInteger(input.minStock) || input.minStock < 0)
+    throw new Error("El stock mínimo debe ser un entero mayor o igual a cero.");
+  if (data.products.some((p) => p.id !== id && p.code.toLowerCase() === code.toLowerCase()))
+    throw new Error("Ya existe un producto con ese código.");
+  const price = round(input.price);
+  if (id) {
+    if (!data.products.some((p) => p.id === id)) throw new Error("Producto no encontrado.");
+    return {
+      ...data,
+      products: data.products.map((p) =>
+        p.id === id ? { ...p, code, name, category, price, taxRate: input.taxRate, minStock: input.minStock } : p,
+      ),
+    };
+  }
+  if (!Number.isInteger(input.stock) || (input.stock ?? -1) < 0)
+    throw new Error("El stock inicial debe ser un entero mayor o igual a cero.");
+  const product: Product = {
+    id: crypto.randomUUID(),
+    code,
+    name,
+    category,
+    price,
+    stock: input.stock as number,
+    taxRate: input.taxRate,
+    minStock: input.minStock,
+    active: true,
+  };
+  return { ...data, products: [...data.products, product] };
+}
+
+export function setProductActive(data: AppData, id: string, active: boolean): AppData {
+  if (!data.products.some((p) => p.id === id)) throw new Error("Producto no encontrado.");
+  return { ...data, products: data.products.map((p) => (p.id === id ? { ...p, active } : p)) };
+}
+
+// Anula una factura y devuelve al stock lo que vendió. Las facturas antiguas sin productId se enlazan por nombre.
+export function annulInvoice(data: AppData, id: string): AppData {
+  const invoice = data.invoices.find((i) => i.id === id);
+  if (!invoice) throw new Error("Factura no encontrada.");
+  if (invoice.status === "Anulada") throw new Error("Esta factura ya está anulada.");
+  if (invoice.cashSessionId && data.cashSessions.find((s) => s.id === invoice.cashSessionId)?.status === "Cerrada")
+    throw new Error("La factura pertenece a una caja cerrada y no se puede anular.");
+  const restore = new Map<string, number>();
+  for (const item of invoice.items) {
+    const product = item.productId
+      ? data.products.find((p) => p.id === item.productId)
+      : data.products.find((p) => p.name === item.name);
+    if (product) restore.set(product.id, (restore.get(product.id) ?? 0) + item.quantity);
+  }
+  return {
+    ...data,
+    products: data.products.map((p) => ({ ...p, stock: p.stock + (restore.get(p.id) ?? 0) })),
+    invoices: data.invoices.map((i) => (i.id === id ? { ...i, status: "Anulada" as const } : i)),
+  };
+}
+
+// Anula una compra y retira del stock lo que ingresó. No se puede si ya se vendieron esas unidades.
+export function annulPurchase(data: AppData, id: string): AppData {
+  const purchase = data.purchases.find((p) => p.id === id);
+  if (!purchase) throw new Error("Compra no encontrada.");
+  if (purchase.status === "Anulada") throw new Error("Esta compra ya está anulada.");
+  for (const item of purchase.items) {
+    const product = data.products.find((p) => p.id === item.productId);
+    if (!product || product.stock < item.quantity)
+      throw new Error(`No hay stock suficiente de ${item.name} para anular la compra.`);
+  }
+  const counts = new Map<string, number>();
+  for (const item of purchase.items) counts.set(item.productId, (counts.get(item.productId) ?? 0) + item.quantity);
+  return {
+    ...data,
+    products: data.products.map((p) => ({ ...p, stock: p.stock - (counts.get(p.id) ?? 0) })),
+    purchases: data.purchases.map((p) => (p.id === id ? { ...p, status: "Anulada" as const } : p)),
+  };
+}
 

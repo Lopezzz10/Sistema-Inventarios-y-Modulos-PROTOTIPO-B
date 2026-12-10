@@ -4,6 +4,7 @@ describe("Reglas de facturación EQSOFT", () => {
   it("calcula exactamente el IVA del 15% y el total", () => {
     expect(totals(initialData.products, [{ productId: "p1", quantity: 1 }])).toEqual({
       subtotal: 850,
+      discount: 0,
       tax: 127.5,
       total: 977.5,
     });

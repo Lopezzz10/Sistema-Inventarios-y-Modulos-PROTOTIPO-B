@@ -1,3 +1,4 @@
+import { activeInvoices } from "./model"; // NUEVO
 import { Link } from "@tanstack/react-router";
 import {
   Package,
@@ -34,7 +35,7 @@ export function SalesChart({ real = false }: { real?: boolean }) {
   const records = real
     ? demoWeek.map((d, i) => ({
         ...d,
-        ventas: data.invoices
+        ventas: activeInvoices(data)
           .filter((inv) => (new Date(inv.date).getDay() + 6) % 7 === i)
           .reduce((sum, inv) => sum + inv.total, 0),
       }))
@@ -112,7 +113,7 @@ export function SalesChart({ real = false }: { real?: boolean }) {
 }
 export function Dashboard() {
   const { data } = useEqsoft();
-  const sales = data.invoices.reduce((sum, i) => sum + i.total, 0);
+  const sales = activeInvoices(data).reduce((sum, i) => sum + i.total, 0);
   const stats = [
     {
       title: "Productos",
@@ -132,7 +133,7 @@ export function Dashboard() {
     },
     {
       title: "Facturas electrónicas",
-      value: String(data.invoices.length).padStart(2, "0"),
+      value: String(activeInvoices(data).length).padStart(2, "0"),
       subtitle: "Comprobantes simulados",
       type: "electronic",
       icon: FileCheck2,
@@ -280,9 +281,9 @@ export function Dashboard() {
                   </td>
                   <td className="font-semibold">{money(p.price)}</td>
                   <td>
-                    <span className={`status ${p.stock <= 5 ? "warning" : ""}`}>
+                    <span className={`status ${p.stock <= (p.minStock ?? 5) ? "warning" : ""}`}>
                       <span className="status-dot" />
-                      {p.stock === 0 ? "Agotado" : p.stock <= 5 ? "Stock bajo" : "Disponible"}
+                      {p.stock === 0 ? "Agotado" : p.stock <= (p.minStock ?? 5) ? "Stock bajo" : "Disponible"}
                     </span>
                   </td>
                 </tr>
