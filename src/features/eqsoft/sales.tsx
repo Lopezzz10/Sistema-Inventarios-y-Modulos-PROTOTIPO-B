@@ -14,11 +14,22 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useEqsoft } from "./store";
 import { useAuth } from "./auth"; // NUEVO
-import { authorizeInvoice, totals, money, type CartItem, type Invoice } from "./model";
+import {
+  authorizeInvoice,
+  totals,
+  money,
+  openCashSession,
+  PAYMENT_METHODS,
+  type CartItem,
+  type Invoice,
+  type PaymentMethod,
+} from "./model"; // NUEVO: caja y forma de pago
 import { PageHeader } from "./page";
 export function Sales() {
   const { data, setData, ready } = useEqsoft();
   const { user } = useAuth(); // NUEVO: vendedor en sesión
+  const session = openCashSession(data); // NUEVO: sólo se factura con caja abierta
+  const [payment, setPayment] = useState<PaymentMethod>("Efectivo"); // NUEVO
   const [query, setQuery] = useState("");
   const [cart, setCart] = useState<CartItem[]>([]);
   const [customer, setCustomer] = useState("");
@@ -45,9 +56,16 @@ export function Sales() {
     setReceipt(null);
   };
   const bill = () => {
+    if (!session) {
+      toast.error("Abre una caja antes de facturar.");
+      return;
+    }
     try {
       const selected = data.customers.find((c) => c.id === customer);
-      const result = authorizeInvoice(data, cart, selected?.name ?? "Consumidor final", user?.name ?? "");
+      const result = authorizeInvoice(data, cart, selected?.name ?? "Consumidor final", user?.name ?? "", {
+        paymentMethod: payment,
+        cashSessionId: session.id,
+      }); // NUEVO
       setData(result);
       setReceipt(result.invoices[0] ?? null);
       setCart([]);
@@ -70,6 +88,13 @@ export function Sales() {
           </span>
         }
       />
+      {!session && (
+        // NUEVO: aviso cuando no hay caja abierta
+        <div className="receipt" role="status">
+          <strong>No hay caja abierta</strong>
+          <p>Abre la caja en Ventas · Apertura para poder facturar.</p>
+        </div>
+      )}
       {receipt && (
         <div className="receipt" role="status">
           <strong className="flex items-center gap-2">
@@ -163,6 +188,19 @@ export function Sales() {
                 ))}
               </select>
             </label>
+            <label className="text-xs font-medium">
+              Forma de pago
+              <select
+                aria-label="Forma de pago"
+                className="w-full mt-2 border rounded-md p-2 text-xs bg-card"
+                value={payment}
+                onChange={(e) => setPayment(e.target.value as PaymentMethod)}
+              >
+                {PAYMENT_METHODS.map((m) => (
+                  <option key={m}>{m}</option>
+                ))}
+              </select>
+            </label>
             {!cart.length ? (
               <div className="empty-state">
                 <ShoppingCart size={31} />
@@ -241,7 +279,7 @@ export function Sales() {
             <Button
               className="w-full mt-3"
               size="lg"
-              disabled={!ready || !cart.length}
+              disabled={!ready || !cart.length || !session}
               onClick={bill}
             >
               <FileCheck2 />

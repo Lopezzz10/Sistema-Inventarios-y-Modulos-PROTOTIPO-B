@@ -17,6 +17,7 @@ import { useEqsoft } from "./store";
 import { money, payPurchase, registerPurchase, type PurchaseLine } from "./model";
 import { useAuth, ROLE_INFO } from "./auth";
 import { UsersScreen } from "./users-screens";
+import { cashConnectedScreens } from "./cash-screens"; // NUEVO
 
 function Kpi({ tone, value, label, icon }: { tone: Tone; value: string; label: string; icon: ReactNode }) {
   return (
@@ -420,4 +421,5 @@ export const connectedScreens: Record<string, () => ReactNode> = {
   "tesoreria-cuentas-por-pagar": CuentasPorPagar,
   "configuracion-vendedores": VendedoresScreen,
   "configuracion-usuarios": UsersScreen,
+  ...cashConnectedScreens, // NUEVO: apertura y cierre de caja
 };

@@ -24,11 +24,32 @@ export interface Invoice {
   date: string;
   customer: string;
   seller?: string; // NUEVO: usuario en sesión que emitió la factura
+  paymentMethod?: PaymentMethod; // NUEVO
+  cashSessionId?: string; // NUEVO: caja abierta en la que se cobró
   items: { name: string; quantity: number; price: number }[];
   subtotal: number;
   tax: number;
   total: number;
 }
+// NUEVO: forma de pago de una factura.
+export type PaymentMethod = "Efectivo" | "Tarjeta" | "Transferencia";
+export const PAYMENT_METHODS: PaymentMethod[] = ["Efectivo", "Tarjeta", "Transferencia"];
+
+// NUEVO: turno de caja. Sólo puede haber una caja abierta a la vez.
+export interface CashSession {
+  id: string;
+  number: string;
+  openedAt: string;
+  openedBy: string;
+  openingAmount: number;
+  status: "Abierta" | "Cerrada";
+  closedAt?: string;
+  closedBy?: string;
+  expectedAmount?: number;
+  countedAmount?: number;
+  difference?: number;
+}
+
 // NUEVO: compras a proveedores. Suman stock y generan una cuenta por pagar.
 export interface PurchaseItem {
   productId: string;
@@ -60,6 +81,7 @@ export interface AppData {
   customers: Customer[];
   invoices: Invoice[];
   purchases: Purchase[]; // NUEVO
+  cashSessions: CashSession[]; // NUEVO
 }
 export const initialData: AppData = {
   products: [
@@ -135,6 +157,7 @@ export const initialData: AppData = {
   ],
   invoices: [{"id": "demo-10", "number": "001-001-000000010", "date": "2026-12-09T15:00:00.000Z", "customer": "Ana Lucía Rivera", "items": [{"name": "Mouse inalámbrico Logitech M185", "quantity": 4, "price": 18.5}], "subtotal": 74.0, "tax": 11.1, "total": 85.1}, {"id": "demo-9", "number": "001-001-000000009", "date": "2026-12-08T15:00:00.000Z", "customer": "Juan Pablo Cevallos", "items": [{"name": "Impresora Epson EcoTank L3250", "quantity": 1, "price": 275}, {"name": "Teclado mecánico Redragon K552", "quantity": 1, "price": 45}], "subtotal": 320, "tax": 48.0, "total": 368.0}, {"id": "demo-8", "number": "001-001-000000008", "date": "2026-12-07T15:00:00.000Z", "customer": "Comercial Andina S.A.", "items": [{"name": "Monitor Samsung 24 pulgadas", "quantity": 3, "price": 189.9}], "subtotal": 569.7, "tax": 85.46, "total": 655.16}, {"id": "demo-7", "number": "001-001-000000007", "date": "2026-12-06T15:00:00.000Z", "customer": "María Fernanda López", "items": [{"name": "Teclado mecánico Redragon K552", "quantity": 2, "price": 45}], "subtotal": 90, "tax": 13.5, "total": 103.5}, {"id": "demo-6", "number": "001-001-000000006", "date": "2026-12-05T15:00:00.000Z", "customer": "Diego Salazar", "items": [{"name": "Laptop Lenovo ThinkPad E14", "quantity": 1, "price": 850}, {"name": "Mouse inalámbrico Logitech M185", "quantity": 3, "price": 18.5}], "subtotal": 905.5, "tax": 135.83, "total": 1041.33}, {"id": "demo-5", "number": "001-001-000000005", "date": "2026-12-04T15:00:00.000Z", "customer": "Ferretería El Tornillo", "items": [{"name": "Impresora Epson EcoTank L3250", "quantity": 1, "price": 275}], "subtotal": 275, "tax": 41.25, "total": 316.25}, {"id": "demo-4", "number": "001-001-000000004", "date": "2026-12-03T15:00:00.000Z", "customer": "Ana Lucía Rivera", "items": [{"name": "Teclado mecánico Redragon K552", "quantity": 1, "price": 45}, {"name": "Mouse inalámbrico Logitech M185", "quantity": 1, "price": 18.5}], "subtotal": 63.5, "tax": 9.53, "total": 73.03}, {"id": "demo-3", "number": "001-001-000000003", "date": "2026-12-02T15:00:00.000Z", "customer": "Juan Pablo Cevallos", "items": [{"name": "Monitor Samsung 24 pulgadas", "quantity": 2, "price": 189.9}], "subtotal": 379.8, "tax": 56.97, "total": 436.77}, {"id": "demo-2", "number": "001-001-000000002", "date": "2026-12-01T15:00:00.000Z", "customer": "Comercial Andina S.A.", "items": [{"name": "Laptop Lenovo ThinkPad E14", "quantity": 1, "price": 850}], "subtotal": 850, "tax": 127.5, "total": 977.5}, {"id": "demo-1", "number": "001-001-000000001", "date": "2026-11-30T15:00:00.000Z", "customer": "María Fernanda López", "items": [{"name": "Mouse inalámbrico Logitech M185", "quantity": 2, "price": 18.5}], "subtotal": 37.0, "tax": 5.55, "total": 42.55}],
   purchases: [], // NUEVO
+  cashSessions: [], // NUEVO
 };
 export const money = (value: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value);
@@ -150,7 +173,13 @@ export function totals(products: Product[], cart: CartItem[]) {
   const tax = round(subtotal * 0.15);
   return { subtotal, tax, total: round(subtotal + tax) };
 }
-export function authorizeInvoice(data: AppData, cart: CartItem[], customer: string, seller = ""): AppData {
+export function authorizeInvoice(
+  data: AppData,
+  cart: CartItem[],
+  customer: string,
+  seller = "",
+  cash: { paymentMethod?: PaymentMethod; cashSessionId?: string } = {}, // NUEVO
+): AppData {
   if (!cart.length) throw new Error("Agrega al menos un producto.");
   const counts = new Map<string, number>();
   for (const item of cart) {
@@ -172,6 +201,8 @@ export function authorizeInvoice(data: AppData, cart: CartItem[], customer: stri
     items,
     ...totals(data.products, cart),
     ...(seller ? { seller } : {}), // NUEVO
+    ...(cash.paymentMethod ? { paymentMethod: cash.paymentMethod } : {}), // NUEVO
+    ...(cash.cashSessionId ? { cashSessionId: cash.cashSessionId } : {}), // NUEVO
   };
   return {
     ...data,
@@ -219,5 +250,63 @@ export function payPurchase(data: AppData, id: string): AppData {
   return {
     ...data,
     purchases: data.purchases.map((p) => (p.id === id ? { ...p, status: "Pagada" as const } : p)),
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* NUEVO: apertura y cierre de caja                                    */
+/* ------------------------------------------------------------------ */
+
+export const openCashSession = (data: AppData): CashSession | undefined =>
+  data.cashSessions.find((s) => s.status === "Abierta");
+
+// Ventas cobradas en una caja, agrupadas por forma de pago.
+export function salesByMethod(data: AppData, sessionId: string): Record<PaymentMethod, number> {
+  const totals: Record<PaymentMethod, number> = { Efectivo: 0, Tarjeta: 0, Transferencia: 0 };
+  for (const inv of data.invoices) {
+    if (inv.cashSessionId !== sessionId) continue;
+    totals[inv.paymentMethod ?? "Efectivo"] = round(totals[inv.paymentMethod ?? "Efectivo"] + inv.total);
+  }
+  return totals;
+}
+
+export function expectedCash(data: AppData, session: CashSession): number {
+  return round(session.openingAmount + salesByMethod(data, session.id).Efectivo);
+}
+
+export function openCashRegister(data: AppData, openedBy: string, openingAmount: number): AppData {
+  if (openCashSession(data)) throw new Error("Ya hay una caja abierta.");
+  if (!openedBy.trim()) throw new Error("Indica quién abre la caja.");
+  if (!Number.isFinite(openingAmount) || openingAmount < 0) throw new Error("El monto inicial no es válido.");
+  const session: CashSession = {
+    id: crypto.randomUUID(),
+    number: `CAJA-${String(data.cashSessions.length + 1).padStart(4, "0")}`,
+    openedAt: new Date().toISOString(),
+    openedBy: openedBy.trim(),
+    openingAmount: round(openingAmount),
+    status: "Abierta",
+  };
+  return { ...data, cashSessions: [session, ...data.cashSessions] };
+}
+
+export function closeCashRegister(data: AppData, closedBy: string, countedAmount: number): AppData {
+  const session = openCashSession(data);
+  if (!session) throw new Error("No hay una caja abierta.");
+  if (!closedBy.trim()) throw new Error("Indica quién cierra la caja.");
+  if (!Number.isFinite(countedAmount) || countedAmount < 0) throw new Error("El monto contado no es válido.");
+  const expected = expectedCash(data, session);
+  const counted = round(countedAmount);
+  const closed: CashSession = {
+    ...session,
+    status: "Cerrada",
+    closedAt: new Date().toISOString(),
+    closedBy: closedBy.trim(),
+    expectedAmount: expected,
+    countedAmount: counted,
+    difference: round(counted - expected),
+  };
+  return {
+    ...data,
+    cashSessions: data.cashSessions.map((s) => (s.id === session.id ? closed : s)),
   };
 }

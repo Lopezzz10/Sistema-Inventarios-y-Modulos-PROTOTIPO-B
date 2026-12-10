@@ -6,7 +6,10 @@ export function EqsoftProvider({ children }: { children: ReactNode }) {
   const raw = useLocalStorage("eqsoft-data-v2", initialData);
   // NUEVO: datos guardados antes de existir las compras no traen "purchases"; se completan aquí.
   const store = useMemo(
-    () => ({ ...raw, value: { ...raw.value, purchases: raw.value.purchases ?? [] } }),
+    () => ({
+      ...raw,
+      value: { ...raw.value, purchases: raw.value.purchases ?? [], cashSessions: raw.value.cashSessions ?? [] },
+    }),
     [raw.value, raw.ready, raw.storageError, raw.update],
   );
   return <Store.Provider value={store}>{children}</Store.Provider>;
