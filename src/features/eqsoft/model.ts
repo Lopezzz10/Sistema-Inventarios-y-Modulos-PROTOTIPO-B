@@ -635,3 +635,68 @@ export function billRestaurantOrder(
   return setTableStatus(replaceOrder(next, { ...order, status: "Facturado", invoiceId: invoice.id }), order.tableId, "Libre");
 }
 
+/* ------------------------------------------------------------------ */
+/* NUEVO: datos de demostración quemados en el código.                 */
+/* initialData queda limpio para las pruebas; la app arranca con demoData. */
+/* ------------------------------------------------------------------ */
+export const demoData: AppData = {
+  ...initialData,
+  // Caja abierta por Luis Vera con $20.00 de efectivo inicial.
+  cashSessions: [
+    {
+      id: "c-demo",
+      number: "CAJA-0001",
+      openedAt: "2026-12-10T13:00:00.000Z",
+      openedBy: "Luis Vera",
+      openingAmount: 20,
+      status: "Abierta",
+    },
+  ],
+  restaurantTables: [
+    { id: "t1", name: "Mesa 1", status: "Ocupada" },
+    { id: "t2", name: "Mesa 2", status: "Ocupada" },
+    { id: "t3", name: "Mesa 3", status: "Ocupada" },
+    { id: "t4", name: "Mesa 4", status: "Libre" },
+    { id: "t5", name: "Mesa 5", status: "Libre" },
+    { id: "t6", name: "Mesa 6", status: "Libre" },
+  ],
+  restaurantOrders: [
+    // Mesa 1: enviado a cocina, aún en preparación. Subtotal $82.00.
+    {
+      id: "o-demo-1",
+      number: "PED-0001",
+      tableId: "t1",
+      waiter: "Pedro Ortiz",
+      status: "En preparación",
+      createdAt: "2026-12-10T13:10:00.000Z",
+      items: [
+        { productId: "p2", name: "Mouse inalámbrico Logitech M185", quantity: 2, price: 18.5 },
+        { productId: "p4", name: "Teclado mecánico Redragon K552", quantity: 1, price: 45 },
+      ],
+    },
+    // Mesa 2: listo para cobrar. Subtotal $71.90.
+    {
+      id: "o-demo-2",
+      number: "PED-0002",
+      tableId: "t2",
+      waiter: "Pedro Ortiz",
+      status: "Listo",
+      createdAt: "2026-12-10T13:20:00.000Z",
+      items: [
+        { productId: "p8", name: "Audífonos Logitech H390", quantity: 1, price: 34.9 },
+        { productId: "p2", name: "Mouse inalámbrico Logitech M185", quantity: 2, price: 18.5 },
+      ],
+    },
+    // Mesa 3: borrador del mesero, todavía no enviado a cocina. Subtotal $90.00.
+    {
+      id: "o-demo-3",
+      number: "PED-0003",
+      tableId: "t3",
+      waiter: "Pedro Ortiz",
+      status: "Borrador",
+      createdAt: "2026-12-10T13:30:00.000Z",
+      items: [{ productId: "p4", name: "Teclado mecánico Redragon K552", quantity: 2, price: 45 }],
+    },
+  ],
+};
+
