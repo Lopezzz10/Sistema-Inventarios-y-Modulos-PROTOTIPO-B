@@ -10,12 +10,15 @@ import {
   ShieldCheck,
   X,
   Check,
-} from "lucide-react";
+  LogOut,
+  ShieldAlert,
+} from "lucide-react"; // NUEVO: LogOut y ShieldAlert
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { navigation, slugify } from "./navigation";
 import { useEqsoft } from "./store";
+import { canAccess, guardForLabel, guardForPath, initialsOf, ROLE_INFO, useAuth } from "./auth"; // NUEVO
 import { FirmaDialog } from "./screens";
 import { AppBanner } from "./extras-remote-screens";
 import type { ReactNode } from "react";
@@ -23,6 +26,8 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
   const { storageError, ready, data } = useEqsoft();
+  const { user, logout } = useAuth(); // NUEVO
+  const allowed = canAccess(user, guardForPath(path)); // NUEVO: bloquea módulos sin permiso
   const [collapsed, setCollapsed] = useState(false);
   const [mobile, setMobile] = useState(false);
   const [expanded, setExpanded] = useState<string[]>([]);
@@ -83,7 +88,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         </Link>
         <nav className="sidebar-scroll">
           <div className="nav-caption">MENÚ PRINCIPAL</div>
-          {navigation.map((item) => {
+          {navigation.filter((item) => canAccess(user, guardForLabel(item.label))).map((item) => { // NUEVO: menú según permisos
             const hasChildren = "children" in item && item.children;
             const isOpen = expanded.includes(item.label);
             const active =
@@ -243,11 +248,22 @@ export function AppLayout({ children }: { children: ReactNode }) {
               <span className="absolute top-1 right-2 w-1.5 h-1.5 rounded-full bg-highlight" />
             </Button>
             <div className="h-7 border-l border-primary-foreground/25" />
-            <div className="user-avatar">AD</div>
+            <div className="user-avatar">{initialsOf(user?.name ?? "")}</div>
+            {/* NUEVO: nombre y rol del usuario que inició sesión */}
             <div className="user-details">
-              Administrador<small>Cuenta de demostración</small>
+              {user?.name ?? ""}
+              <small>{user ? ROLE_INFO[user.role].label : ""}</small>
             </div>
-            <ChevronDown size={12} />
+            <Button
+              variant="ghost"
+              size="icon"
+              className="topbar-button"
+              onClick={logout}
+              aria-label="Cerrar sesión"
+              title="Cerrar sesión"
+            >
+              <LogOut />
+            </Button>
           </div>
         </header>
         <main className="page-content">
@@ -262,7 +278,16 @@ export function AppLayout({ children }: { children: ReactNode }) {
               Cargando datos locales
             </p>
           )}
-          {children}
+          {allowed ? (
+            children
+          ) : (
+            // NUEVO: aviso cuando el usuario no tiene acceso al módulo
+            <div className="empty-state">
+              <ShieldAlert />
+              <h3>Sin permisos para este módulo</h3>
+              <p>Pide al administrador que te asigne este acceso.</p>
+            </div>
+          )}
           <footer className="app-footer">
             <span>
               © 2026 <b>EQSOFT</b>. Todos los derechos reservados.

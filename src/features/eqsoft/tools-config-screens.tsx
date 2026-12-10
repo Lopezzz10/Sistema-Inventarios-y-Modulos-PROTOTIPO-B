@@ -9,6 +9,7 @@ import { PageHeader } from "./page";
 import { useEqsoft } from "./store";
 import { money } from "./model";
 import { slugify } from "./navigation";
+import { useAuth } from "./auth"; // NUEVO
 
 /* ------------------------------------------------------------------ */
 /* Helpers                                                             */
@@ -263,7 +264,7 @@ const configSubModules: { label: string; tone: Tone }[] = [
 ];
 
 function ConfigOverview() {
-  const users = useTable("configuracion-usuarios", configTableScreens["configuracion-usuarios"]!);
+  const { users } = useAuth(); // NUEVO: usuarios reales del sistema de acceso
   const sellers = useTable("configuracion-vendedores", configTableScreens["configuracion-vendedores"]!);
   const params = useTable("configuracion-parametros", configTableScreens["configuracion-parametros"]!);
   const mail = useTable("configuracion-correo", configTableScreens["configuracion-correo"]!);

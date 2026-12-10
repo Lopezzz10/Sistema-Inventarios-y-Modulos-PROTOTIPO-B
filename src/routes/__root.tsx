@@ -13,6 +13,8 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { EqsoftProvider } from "@/features/eqsoft/store";
 import { AppLayout } from "@/features/eqsoft/layout";
+import { AuthProvider, useAuth } from "@/features/eqsoft/auth"; // NUEVO
+import { LoginScreen } from "@/features/eqsoft/login-screen"; // NUEVO
 import { Toaster } from "@/components/ui/sonner";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
@@ -132,13 +134,26 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <EqsoftProvider><AppLayout><Outlet /></AppLayout><Toaster position="top-right" richColors /></EqsoftProvider> breaks all child routes. */}
+      {/* Required: nested routes render here. Removing <EqsoftProvider><AuthProvider><AuthGate/></AuthProvider><Toaster/></EqsoftProvider> breaks all child routes. */}
       <EqsoftProvider>
-        <AppLayout>
-          <Outlet />
-        </AppLayout>
-        <Toaster position="top-right" richColors />
+        {/* NUEVO: el AuthProvider envuelve la app para controlar la sesión */}
+        <AuthProvider>
+          <AuthGate />
+          <Toaster position="top-right" richColors />
+        </AuthProvider>
       </EqsoftProvider>
     </QueryClientProvider>
+  );
+}
+
+// NUEVO: sin sesión se muestra el login; con sesión, la aplicación con su menú y rutas.
+function AuthGate() {
+  const { ready, user } = useAuth();
+  if (!ready) return null;
+  if (!user) return <LoginScreen />;
+  return (
+    <AppLayout>
+      <Outlet />
+    </AppLayout>
   );
 }

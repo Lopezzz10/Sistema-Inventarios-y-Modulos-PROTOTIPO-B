@@ -3,6 +3,7 @@ import { pageHead } from "@/features/eqsoft/page";
 import { navigation, slugify } from "@/features/eqsoft/navigation";
 import { DataScreen } from "@/features/eqsoft/data-screen";
 import { customScreens, tableScreens } from "@/features/eqsoft/screens";
+import { accessCustomScreens } from "@/features/eqsoft/users-screens"; // NUEVO
 function moduleName(slug: string) {
   for (const item of navigation) {
     if (slugify(item.label) === slug) return item.label;
@@ -21,7 +22,7 @@ export const Route = createFileRoute("/modulo/$slug")({
 });
 function Module() {
   const { slug } = Route.useParams();
-  const Custom = customScreens[slug];
+  const Custom = customScreens[slug] ?? accessCustomScreens[slug]; // NUEVO: pantalla de usuarios
   if (Custom) return <Custom />;
   const table = tableScreens[slug];
   if (table) return <DataScreen key={slug} storageKey={slug} config={table} />;
