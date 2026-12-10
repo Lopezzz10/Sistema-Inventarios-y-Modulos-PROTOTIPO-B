@@ -4,6 +4,9 @@ import { navigation, slugify } from "@/features/eqsoft/navigation";
 import { DataScreen } from "@/features/eqsoft/data-screen";
 import { customScreens, tableScreens } from "@/features/eqsoft/screens";
 import { connectedScreens } from "@/features/eqsoft/connected-screens"; // NUEVO: pantallas conectadas entre módulos
+import { PageHeader } from "@/features/eqsoft/page"; // NUEVO
+import { isSlugEnabled } from "@/features/eqsoft/modules"; // NUEVO
+import { useModules } from "@/features/eqsoft/store"; // NUEVO
 function moduleName(slug: string) {
   for (const item of navigation) {
     if (slugify(item.label) === slug) return item.label;
@@ -22,6 +25,21 @@ export const Route = createFileRoute("/modulo/$slug")({
 });
 function Module() {
   const { slug } = Route.useParams();
+  const modules = useModules(); // NUEVO
+  if (!isSlugEnabled(modules.state, slug)) {
+    // NUEVO: módulo desactivado por el administrador; no se puede abrir por URL
+    return (
+      <>
+        <PageHeader title="Módulo desactivado" subtitle="Este módulo fue desactivado en Configuración" />
+        <section className="panel">
+          <div className="empty-state">
+            <h3>Módulo desactivado</h3>
+            <p>Un administrador puede volver a activarlo en Configuración · Módulos.</p>
+          </div>
+        </section>
+      </>
+    );
+  }
   const Custom = connectedScreens[slug] ?? customScreens[slug]; // NUEVO: prioridad a las pantallas conectadas
   if (Custom) return <Custom />;
   const table = tableScreens[slug];

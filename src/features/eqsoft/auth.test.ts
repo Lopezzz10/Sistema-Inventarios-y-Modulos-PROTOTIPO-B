@@ -1,4 +1,4 @@
-// NUEVO ARCHIVO: pruebas de permisos por rol.
+// NUEVO ARCHIVO: pruebas de permisos por rol. (checkUserChange es asíncrono desde RNF-01.)
 import { describe, expect, it } from "vitest";
 import { SEED_USERS, canAccess, checkUserChange, checkUserRemoval, guardForPath, type AppUser } from "./auth";
 
@@ -42,8 +42,8 @@ describe("Permisos por rol EQSOFT", () => {
 });
 
 describe("Gestión de usuarios", () => {
-  it("impide quitar el último administrador activo", () => {
-    const error = checkUserChange(SEED_USERS, { ...admin, role: "vendedor", username: "admin" }, admin.id);
+  it("impide quitar el último administrador activo", async () => {
+    const error = await checkUserChange(SEED_USERS, { ...admin, role: "vendedor", username: "admin" }, admin.id);
     expect(error).toMatch(/administrador activo/);
     expect(checkUserRemoval(SEED_USERS, admin.id, cajero.id)).toMatch(/administrador activo/);
   });
@@ -52,12 +52,12 @@ describe("Gestión de usuarios", () => {
     expect(checkUserRemoval(SEED_USERS, cajero.id, cajero.id)).toMatch(/propia cuenta/);
   });
 
-  it("rechaza usuarios repetidos y contraseñas cortas en cuentas nuevas", () => {
+  it("rechaza usuarios repetidos y contraseñas cortas en cuentas nuevas", async () => {
     expect(
-      checkUserChange(SEED_USERS, { name: "Nuevo", username: "CAJERO", role: "vendedor", areas: [], active: true, password: "abcdef" }),
+      await checkUserChange(SEED_USERS, { name: "Nuevo", username: "CAJERO", role: "vendedor", areas: [], active: true, password: "abcdef" }),
     ).toMatch(/ya existe/);
     expect(
-      checkUserChange(SEED_USERS, { name: "Nuevo", username: "nuevo", role: "vendedor", areas: [], active: true, password: "12" }),
+      await checkUserChange(SEED_USERS, { name: "Nuevo", username: "nuevo", role: "vendedor", areas: [], active: true, password: "12" }),
     ).toMatch(/al menos 4/);
   });
 });

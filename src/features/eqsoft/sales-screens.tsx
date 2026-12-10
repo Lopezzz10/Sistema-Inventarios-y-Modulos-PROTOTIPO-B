@@ -43,20 +43,6 @@ export const salesTableScreens: Record<string, DataScreenConfig> = {
     addLabel: "Registrar cierre",
     dateFilters: true,
   },
-  "ventas-movimientos": {
-    title: "Movimientos de Caja",
-    columns: ["Fecha", "Caja", "Tipo", "Concepto", "Monto"],
-    rows: [
-      ["2026-12-09", "CJ-01", "Egreso", "Compra de suministros", "18.75"],
-      ["2026-12-09", "CJ-01", "Ingreso", "Venta de contado", "85.10"],
-      ["2026-12-09", "CJ-01", "Ingreso", "Venta de contado", "125.50"],
-      ["2026-12-09", "CJ-01", "Egreso", "Compra de suministros", "15.00"],
-    ],
-    actions: ["edit", "delete"],
-    buttons: [{ label: "+ Añadir", tone: "blue", add: true }],
-    addLabel: "Añadir movimiento",
-    dateFilters: true,
-  },
   "ventas-caja-chica": {
     title: "Caja Chica",
     columns: ["Fecha", "Concepto", "Responsable", "Monto", "Estado"],

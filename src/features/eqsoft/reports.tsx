@@ -1,4 +1,9 @@
-import { activeInvoices, annulInvoice } from "./model"; // NUEVO
+import { useState } from "react"; // NUEVO
+import { toast } from "sonner"; // NUEVO
+import { Input } from "@/components/ui/input"; // NUEVO
+import { activeInvoices, annulInvoice, dateRangeError, filterByDateRange, invoiceTotals, monthRange } from "./model"; // NUEVO
+import { inventoryReport, openReportPdf, purchasesReport, salesReport, type DateRange } from "./report-exports"; // NUEVO
+import type { ReportDocument } from "./report-pdf"; // NUEVO
 import { toast as annulToast } from "sonner"; // NUEVO
 import { Download, FileCheck2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -24,6 +29,17 @@ export function Documents() {
         title="Facturas electrónicas"
         subtitle="Comprobantes generados en el punto de venta. Todos son simulados."
         actions={
+          <>
+          <Button
+            variant="outline"
+            onClick={() => {
+              if (!openReportPdf(salesReport(data, null, new Date().toLocaleString("es-EC")))) // NUEVO: PDF de facturas
+                toast.error("El navegador bloqueó la ventana de impresión. Permite las ventanas emergentes para este sitio.");
+            }}
+          >
+            <Download />
+            Exportar PDF
+          </Button>
           <Button
             variant="outline"
             disabled={!activeInvoices(data).length}
@@ -51,6 +67,7 @@ export function Documents() {
             <Download />
             Exportar
           </Button>
+          </>
         }
       />
       <section className="panel">
@@ -113,39 +130,67 @@ export function Documents() {
 }
 export function Reports() {
   const { data } = useEqsoft();
-  const sales = activeInvoices(data).reduce((s, i) => s + i.total, 0);
+  const [range, setRange] = useState(() => monthRange()); // NUEVO: el rango afecta a ventas, compras y PDF
+  const rangeError = dateRangeError(range.from, range.to);
+  const validRange: DateRange | null = rangeError ? null : range;
+  const sales = invoiceTotals(validRange ? filterByDateRange(data.invoices, range.from, range.to) : []);
+  const generatedAt = new Date().toLocaleString("es-EC");
+  const inventoryValue = data.products.reduce((s, p) => s + p.stock * p.price, 0);
+  const pdf = (doc: ReportDocument) => {
+    if (!openReportPdf(doc)) toast.error("El navegador bloqueó la ventana de impresión. Permite las ventanas emergentes para este sitio.");
+  };
   return (
     <>
       <PageHeader
         title="Reportes"
         subtitle="Los números que te ayudan a tomar mejores decisiones."
         actions={
-          <Button
-            variant="outline"
-            onClick={() =>
-              downloadFile(
-                "resumen-eqsoft.csv",
-                `Indicador,Valor\nVentas,${sales}\nFacturas,${activeInvoices(data).length}\nValor de inventario,${data.products.reduce((s, p) => s + p.stock * p.price, 0)}`,
-              )
-            }
-          >
-            <Download />
-            Exportar resumen
-          </Button>
+          <div className="flex flex-wrap justify-end gap-2">{/* NUEVO: los botones se ajustan en pantallas de 768 px */}
+            <Button
+              variant="outline"
+              onClick={() =>
+                downloadFile(
+                  "resumen-eqsoft.csv",
+                  `Indicador,Valor\nVentas,${sales.total}\nFacturas,${sales.count}\nValor de inventario,${inventoryValue}`,
+                )
+              }
+            >
+              <Download />
+              Exportar resumen
+            </Button>
+            <Button variant="outline" disabled={!validRange} onClick={() => validRange && pdf(salesReport(data, validRange, generatedAt))}>
+              <Download />
+              PDF · Ventas
+            </Button>
+            <Button variant="outline" disabled={!validRange} onClick={() => validRange && pdf(purchasesReport(data, validRange, generatedAt))}>
+              <Download />
+              PDF · Compras
+            </Button>
+            <Button variant="outline" onClick={() => pdf(inventoryReport(data, generatedAt))}>
+              <Download />
+              PDF · Inventario
+            </Button>
+          </div>
         }
       />
+      <div className="filter-bar">
+        <label>Desde<Input type="date" value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} /></label>
+        <label>Hasta<Input type="date" value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} /></label>
+        <Button variant="outline" onClick={() => setRange(monthRange())}>Mes en curso</Button>
+      </div>
+      {rangeError && <p role="alert" className="text-sm text-destructive">{rangeError}</p>}
       <div className="report-grid">
         <section className="panel report-stat">
           <p>Ventas totales (con IVA)</p>
-          <strong className="text-primary">{money(sales)}</strong>
+          <strong className="text-primary">{money(sales.total)}</strong>
         </section>
         <section className="panel report-stat">
           <p>Facturas registradas</p>
-          <strong>{activeInvoices(data).length}</strong>
+          <strong>{sales.count}</strong>
         </section>
         <section className="panel report-stat">
           <p>Inventario valorado (precio de venta)</p>
-          <strong>{money(data.products.reduce((s, p) => s + p.stock * p.price, 0))}</strong>
+          <strong>{money(inventoryValue)}</strong>
         </section>
       </div>
       <SalesChart real />

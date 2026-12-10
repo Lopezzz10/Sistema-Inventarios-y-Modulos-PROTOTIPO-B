@@ -12,9 +12,9 @@ export function LoginScreen() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
-  const submit = (e: FormEvent<HTMLFormElement>) => {
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setError(login(username, password, mode) ?? "");
+    setError((await login(username, password, mode)) ?? ""); // NUEVO: login es asíncrono (hash)
   };
 
   const switchMode = (next: LoginMode) => {

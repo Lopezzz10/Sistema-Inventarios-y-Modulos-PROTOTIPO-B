@@ -38,7 +38,7 @@ function UserForm({
   onCancel,
 }: {
   editing: AppUser | null;
-  onSave: (input: UserInput) => string | null;
+  onSave: (input: UserInput) => Promise<string | null>; // NUEVO: asíncrono (hash)
   onCancel: () => void;
 }) {
   const [name, setName] = useState(editing?.name ?? "");
@@ -51,9 +51,9 @@ function UserForm({
   const toggleArea = (key: Area) =>
     setAreas((prev) => (prev.includes(key) ? prev.filter((a) => a !== key) : [...prev, key]));
 
-  const submit = (e: FormEvent<HTMLFormElement>) => {
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const error = onSave({
+    const error = await onSave({
       name,
       username,
       password: password || undefined,
@@ -157,15 +157,15 @@ export function UsersScreen() {
     setEditing(u);
     setFormOpen(true);
   };
-  const save = (input: UserInput) => {
-    const error = saveUser(input, editing?.id);
+  const save = async (input: UserInput) => {
+    const error = await saveUser(input, editing?.id); // NUEVO: asíncrono
     if (error) return error;
     setFormOpen(false);
     toast.success(editing ? "Usuario actualizado" : "Usuario añadido");
     return null;
   };
-  const remove = (u: AppUser) => {
-    const error = removeUser(u.id);
+  const remove = async (u: AppUser) => {
+    const error = await removeUser(u.id); // NUEVO: asíncrono
     if (error) toast.error(error);
     else toast.success("Usuario eliminado");
   };

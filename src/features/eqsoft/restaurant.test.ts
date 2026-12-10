@@ -96,10 +96,10 @@ describe("Cobro del pedido", () => {
 });
 
 describe("Acceso independiente y permisos por rol", () => {
-  it("el mesero entra solo por el acceso de meseros", () => {
-    expect("error" in findLogin(SEED_USERS, "mesero", "mesero123", "staff")).toBe(true);
-    expect("user" in findLogin(SEED_USERS, "mesero", "mesero123", "mesero")).toBe(true);
-    expect("error" in findLogin(SEED_USERS, "cajero", "cajero123", "mesero")).toBe(true);
+  it("el mesero entra solo por el acceso de meseros", async () => { // NUEVO: findLogin es asíncrono (RNF-01)
+    expect("error" in (await findLogin(SEED_USERS, "mesero", "mesero123", "staff"))).toBe(true);
+    expect("user" in (await findLogin(SEED_USERS, "mesero", "mesero123", "mesero"))).toBe(true);
+    expect("error" in (await findLogin(SEED_USERS, "cajero", "cajero123", "mesero"))).toBe(true);
   });
 
   it("el mesero solo ve el restaurante; el cajero también cobra; el admin lo ve todo", () => {

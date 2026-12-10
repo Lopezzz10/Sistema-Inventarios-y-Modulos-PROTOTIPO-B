@@ -12,6 +12,7 @@ import {
   money,
   openCashSession,
   bankExpensesTotal,
+  localDayKey, // NUEVO: fecha por defecto del gasto
   addSupplier,
   updateSupplier,
   removeSupplier,
@@ -190,6 +191,7 @@ export function ExpensesScreen() {
   const [supplierId, setSupplierId] = useState("");
   const [method, setMethod] = useState<PaymentMethod>("Efectivo");
   const [amount, setAmount] = useState("");
+  const [date, setDate] = useState(localDayKey()); // NUEVO: fecha del gasto, hoy por defecto
 
   const total = data.expenses.reduce((s, e) => s + e.amount, 0);
   const cash = data.expenses.filter((e) => e.paymentMethod === "Efectivo").reduce((s, e) => s + e.amount, 0);
@@ -203,11 +205,13 @@ export function ExpensesScreen() {
           category,
           paymentMethod: method,
           amount: Number(amount),
+          date, // NUEVO
           ...(supplierId ? { supplierId } : {}),
         }),
       );
       setDescription("");
       setAmount("");
+      setDate(localDayKey()); // NUEVO: vuelve a hoy tras guardar
       setOpen(false);
       toast.success("Gasto registrado", {
         description: method === "Efectivo" ? "Se descontó de la caja abierta." : `Salió de ${method.toLowerCase()} y se refleja en Tesorería.`,
@@ -287,6 +291,11 @@ export function ExpensesScreen() {
               </select>
             </label>
             <label className="text-xs font-medium grid gap-2">
+              Fecha
+              {/* NUEVO: no permite fechas posteriores a hoy; la validación final está en registerExpense */}
+              <Input type="date" max={localDayKey()} value={date} onChange={(e) => setDate(e.target.value)} />
+            </label>
+            <label className="text-xs font-medium grid gap-2">
               Monto (USD)
               <Input type="number" min={0} step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} />
             </label>
@@ -295,7 +304,7 @@ export function ExpensesScreen() {
             <Button variant="outline" onClick={() => setOpen(false)}>
               Cancelar
             </Button>
-            <Button onClick={save} disabled={!description.trim() || !amount || (method === "Efectivo" && !session)}>
+            <Button onClick={save} disabled={!description.trim() || !amount || !date || (method === "Efectivo" && !session)}>
               <Plus /> Registrar gasto
             </Button>
           </div>

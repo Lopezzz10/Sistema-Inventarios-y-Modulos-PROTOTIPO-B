@@ -6,7 +6,11 @@ import {
   bankExpensesTotal,
   closeCashRegister,
   expectedCash,
+  expenseDay, // NUEVO
   initialData,
+  isValidDayKey, // NUEVO
+  localDayKey, // NUEVO
+
   openCashRegister,
   openCashSession,
   registerExpense,
@@ -80,5 +84,45 @@ describe("Proveedores compartidos", () => {
     });
     data = registerExpense(data, { description: "Resmas", category: "Suministros", paymentMethod: "Efectivo", amount: 5 });
     expect(expectedCash(data, session)).toBe(20 + 42.55 - 5);
+  });
+});
+
+// NUEVO: fecha elegida en los gastos (RF-05).
+describe("Fecha de los gastos", () => {
+  const gasto = { description: "Papel", category: "Suministros", paymentMethod: "Tarjeta" as const, amount: 4 };
+
+  it("registra el gasto con la fecha elegida y la muestra con ese día", () => {
+    const data = registerExpense(initialData, { ...gasto, date: "2026-12-01" });
+    expect(expenseDay(data.expenses[0]!.date)).toBe("2026-12-01");
+  });
+
+  it("usa hoy cuando no se elige fecha", () => {
+    const data = registerExpense(initialData, gasto);
+    expect(expenseDay(data.expenses[0]!.date)).toBe(localDayKey());
+  });
+
+  it("rechaza una fecha futura", () => {
+    const manana = new Date();
+    manana.setDate(manana.getDate() + 1);
+    expect(() => registerExpense(initialData, { ...gasto, date: localDayKey(manana) })).toThrow("posterior a hoy");
+  });
+
+  it("rechaza fechas vacías o inválidas", () => {
+    expect(() => registerExpense(initialData, { ...gasto, date: "" })).toThrow("Escribe la fecha");
+    expect(() => registerExpense(initialData, { ...gasto, date: "2026-02-30" })).toThrow("no es válida");
+    expect(() => registerExpense(initialData, { ...gasto, date: "01/12/2026" })).toThrow("no es válida");
+    expect(isValidDayKey("2026-12-01")).toBe(true);
+  });
+
+  it("un gasto en efectivo con fecha pasada sigue exigiendo caja abierta", () => {
+    expect(() =>
+      registerExpense(initialData, { ...gasto, paymentMethod: "Efectivo", date: "2026-12-01" }),
+    ).toThrow("Abre una caja");
+  });
+
+  it("los gastos existentes conservan su fecha", () => {
+    const antes = initialData.expenses.find((e) => e.id === "e1")!.date;
+    const data = registerExpense(initialData, { ...gasto, date: "2026-12-01" });
+    expect(data.expenses.find((e) => e.id === "e1")!.date).toBe(antes);
   });
 });

@@ -41,6 +41,17 @@ export type PaymentMethod = "Efectivo" | "Tarjeta" | "Transferencia";
 export const PAYMENT_METHODS: PaymentMethod[] = ["Efectivo", "Tarjeta", "Transferencia"];
 
 // NUEVO: turno de caja. Sólo puede haber una caja abierta a la vez.
+// NUEVO: movimientos manuales de caja (RF-08): ingresos y retiros de efectivo durante una caja abierta.
+export interface CashMovement {
+  id: string;
+  sessionId: string;
+  tipo: "Ingreso" | "Retiro";
+  monto: number;
+  motivo: string;
+  fecha: string;
+  responsable: string;
+}
+
 export interface CashSession {
   id: string;
   number: string;
@@ -136,6 +147,7 @@ export interface AppData {
   invoices: Invoice[];
   purchases: Purchase[]; // NUEVO
   cashSessions: CashSession[]; // NUEVO
+  cashMovements: CashMovement[]; // NUEVO: ingresos y retiros manuales de caja
   suppliers: Supplier[]; // NUEVO
   expenses: Expense[]; // NUEVO
   expenseCategories: string[]; // NUEVO
@@ -217,6 +229,7 @@ export const initialData: AppData = {
   invoices: [{"id": "demo-10", "number": "001-001-000000010", "date": "2026-12-09T15:00:00.000Z", "customer": "Ana Lucía Rivera", "items": [{"name": "Mouse inalámbrico Logitech M185", "quantity": 4, "price": 18.5}], "subtotal": 74.0, "tax": 11.1, "total": 85.1}, {"id": "demo-9", "number": "001-001-000000009", "date": "2026-12-08T15:00:00.000Z", "customer": "Juan Pablo Cevallos", "items": [{"name": "Impresora Epson EcoTank L3250", "quantity": 1, "price": 275}, {"name": "Teclado mecánico Redragon K552", "quantity": 1, "price": 45}], "subtotal": 320, "tax": 48.0, "total": 368.0}, {"id": "demo-8", "number": "001-001-000000008", "date": "2026-12-07T15:00:00.000Z", "customer": "Comercial Andina S.A.", "items": [{"name": "Monitor Samsung 24 pulgadas", "quantity": 3, "price": 189.9}], "subtotal": 569.7, "tax": 85.46, "total": 655.16}, {"id": "demo-7", "number": "001-001-000000007", "date": "2026-12-06T15:00:00.000Z", "customer": "María Fernanda López", "items": [{"name": "Teclado mecánico Redragon K552", "quantity": 2, "price": 45}], "subtotal": 90, "tax": 13.5, "total": 103.5}, {"id": "demo-6", "number": "001-001-000000006", "date": "2026-12-05T15:00:00.000Z", "customer": "Diego Salazar", "items": [{"name": "Laptop Lenovo ThinkPad E14", "quantity": 1, "price": 850}, {"name": "Mouse inalámbrico Logitech M185", "quantity": 3, "price": 18.5}], "subtotal": 905.5, "tax": 135.83, "total": 1041.33}, {"id": "demo-5", "number": "001-001-000000005", "date": "2026-12-04T15:00:00.000Z", "customer": "Ferretería El Tornillo", "items": [{"name": "Impresora Epson EcoTank L3250", "quantity": 1, "price": 275}], "subtotal": 275, "tax": 41.25, "total": 316.25}, {"id": "demo-4", "number": "001-001-000000004", "date": "2026-12-03T15:00:00.000Z", "customer": "Ana Lucía Rivera", "items": [{"name": "Teclado mecánico Redragon K552", "quantity": 1, "price": 45}, {"name": "Mouse inalámbrico Logitech M185", "quantity": 1, "price": 18.5}], "subtotal": 63.5, "tax": 9.53, "total": 73.03}, {"id": "demo-3", "number": "001-001-000000003", "date": "2026-12-02T15:00:00.000Z", "customer": "Juan Pablo Cevallos", "items": [{"name": "Monitor Samsung 24 pulgadas", "quantity": 2, "price": 189.9}], "subtotal": 379.8, "tax": 56.97, "total": 436.77}, {"id": "demo-2", "number": "001-001-000000002", "date": "2026-12-01T15:00:00.000Z", "customer": "Comercial Andina S.A.", "items": [{"name": "Laptop Lenovo ThinkPad E14", "quantity": 1, "price": 850}], "subtotal": 850, "tax": 127.5, "total": 977.5}, {"id": "demo-1", "number": "001-001-000000001", "date": "2026-11-30T15:00:00.000Z", "customer": "María Fernanda López", "items": [{"name": "Mouse inalámbrico Logitech M185", "quantity": 2, "price": 18.5}], "subtotal": 37.0, "tax": 5.55, "total": 42.55}],
   purchases: [], // NUEVO
   cashSessions: [], // NUEVO
+  cashMovements: [], // NUEVO: sin movimientos en los datos iniciales
   suppliers: [
     { id: "s1", name: "Redes del Pacífico", ruc: "0991122334001", phone: "04 255 8899", email: "ventas@redes.example", city: "Guayaquil" },
     { id: "s2", name: "Distribuidora Tecno S.A.", ruc: "1790011223001", phone: "02 234 5678", email: "ventas@tecno.example", city: "Quito" },
@@ -247,6 +260,43 @@ export const minStockOf = (p: Product) => p.minStock ?? 5;
 export const isProductActive = (p: Product) => p.active !== false;
 // NUEVO: sólo las facturas que no fueron anuladas cuentan en totales e indicadores.
 export const activeInvoices = (data: AppData) => data.invoices.filter((i) => i.status !== "Anulada");
+
+// NUEVO: rango de fechas para filtros (RF-09). Fechas "YYYY-MM-DD" en día local, extremos incluidos.
+export function monthRange(today: Date = new Date()): { from: string; to: string } {
+  const y = today.getFullYear();
+  const m = today.getMonth();
+  const last = new Date(y, m + 1, 0).getDate();
+  return { from: localDayKey(new Date(y, m, 1)), to: localDayKey(new Date(y, m, last)) };
+}
+
+// NUEVO: devuelve el mensaje de error del rango, o null si es válido.
+export function dateRangeError(from: string, to: string): string | null {
+  if (!isValidDayKey(from) || !isValidDayKey(to)) return "Indica una fecha válida en Desde y Hasta.";
+  if (from > to) return "La fecha Desde no puede ser posterior a Hasta.";
+  return null;
+}
+
+// NUEVO: facturas cuya fecha de emisión cae en el rango. Las anuladas siguen en la lista (se marcan), pero no suman en totales.
+// NUEVO: cualquier registro con fecha ISO (facturas, compras), extremos incluidos, en día local.
+export function filterByDateRange<T extends { date: string }>(items: T[], from: string, to: string): T[] {
+  const error = dateRangeError(from, to);
+  if (error) throw new Error(error);
+  return items.filter((item) => {
+    const day = localDayKey(new Date(item.date));
+    return day >= from && day <= to;
+  });
+}
+
+export function filterInvoicesByDate(invoices: Invoice[], from: string, to: string): Invoice[] {
+  return filterByDateRange(invoices, from, to);
+}
+
+// NUEVO: totales de facturas no anuladas.
+export function invoiceTotals(invoices: Invoice[]) {
+  const active = invoices.filter((i) => i.status !== "Anulada");
+  const sum = (pick: (i: Invoice) => number) => round(active.reduce((s, i) => s + pick(i), 0));
+  return { count: active.length, subtotal: sum((i) => i.subtotal), tax: sum((i) => i.tax), total: sum((i) => i.total) };
+}
 
 // Subtotal bruto, descuento (sobre el subtotal) e IVA de cada producto sobre su base neta.
 export function totals(products: Product[], cart: CartItem[], discountPct = 0) {
@@ -378,8 +428,65 @@ export function cashExpensesOf(data: AppData, sessionId: string): number {
 }
 
 // Efectivo que debe haber: monto inicial + ventas en efectivo - gastos pagados en efectivo.
+// NUEVO: suma de ingresos y de retiros manuales de una caja.
+export function cashMovementTotals(data: AppData, sessionId: string): { ingresos: number; retiros: number } {
+  let ingresos = 0;
+  let retiros = 0;
+  for (const m of data.cashMovements) {
+    if (m.sessionId !== sessionId) continue;
+    if (m.tipo === "Ingreso") ingresos += m.monto;
+    else retiros += m.monto;
+  }
+  return { ingresos: round(ingresos), retiros: round(retiros) };
+}
+
 export function expectedCash(data: AppData, session: CashSession): number {
-  return round(session.openingAmount + salesByMethod(data, session.id).Efectivo - cashExpensesOf(data, session.id));
+  const movements = cashMovementTotals(data, session.id); // NUEVO: ingresos suman, retiros restan
+  return round(
+    session.openingAmount +
+      salesByMethod(data, session.id).Efectivo -
+      cashExpensesOf(data, session.id) +
+      movements.ingresos -
+      movements.retiros,
+  );
+}
+
+// NUEVO: registra un ingreso o retiro. Exige caja abierta; un retiro no puede superar el efectivo esperado.
+export function registerCashMovement(
+  data: AppData,
+  input: { tipo: CashMovement["tipo"]; monto: number; motivo: string; responsable: string },
+): AppData {
+  const session = openCashSession(data);
+  if (!session) throw new Error("Abre una caja para registrar movimientos.");
+  if (input.tipo !== "Ingreso" && input.tipo !== "Retiro") throw new Error("El tipo de movimiento no es válido.");
+  const motivo = input.motivo.trim();
+  if (!motivo) throw new Error("Escribe el motivo del movimiento.");
+  if (!input.responsable.trim()) throw new Error("Indica quién registra el movimiento.");
+  if (!Number.isFinite(input.monto) || input.monto <= 0) throw new Error("El monto debe ser mayor que cero.");
+  const monto = round(input.monto);
+  if (input.tipo === "Retiro") {
+    const disponible = expectedCash(data, session);
+    if (monto > disponible) throw new Error(`El retiro supera el efectivo esperado en caja (${money(disponible)}).`);
+  }
+  const movement: CashMovement = {
+    id: crypto.randomUUID(),
+    sessionId: session.id,
+    tipo: input.tipo,
+    monto,
+    motivo,
+    fecha: new Date().toISOString(),
+    responsable: input.responsable.trim(),
+  };
+  return { ...data, cashMovements: [movement, ...data.cashMovements] };
+}
+
+// NUEVO: solo se elimina un movimiento de la caja abierta; los de una caja cerrada son definitivos.
+export function removeCashMovement(data: AppData, id: string): AppData {
+  const movement = data.cashMovements.find((m) => m.id === id);
+  if (!movement) return data;
+  const session = data.cashSessions.find((s) => s.id === movement.sessionId);
+  if (session?.status === "Cerrada") throw new Error("Este movimiento pertenece a una caja cerrada.");
+  return { ...data, cashMovements: data.cashMovements.filter((m) => m.id !== id) };
 }
 
 export function openCashRegister(data: AppData, openedBy: string, openingAmount: number): AppData {
@@ -457,23 +564,62 @@ export function removeSupplier(data: AppData, id: string): AppData {
   return { ...data, suppliers: data.suppliers.filter((s) => s.id !== id) };
 }
 
+// NUEVO: día calendario local en formato YYYY-MM-DD (evita el desfase de toISOString en Ecuador).
+export function localDayKey(date: Date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+// NUEVO: true solo si el texto es una fecha real del calendario (rechaza 2026-02-30).
+export function isValidDayKey(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const y = Number(match[1]);
+  const mo = Number(match[2]);
+  const d = Number(match[3]);
+  const date = new Date(y, mo - 1, d);
+  return date.getFullYear() === y && date.getMonth() === mo - 1 && date.getDate() === d;
+}
+
+// NUEVO: día (YYYY-MM-DD) de un gasto guardado, ya sea de demostración o registrado después.
+export function expenseDay(date: string): string {
+  return localDayKey(new Date(date));
+}
+
 export function registerExpense(
   data: AppData,
-  input: { description: string; category: string; supplierId?: string; paymentMethod: PaymentMethod; amount: number },
+  input: {
+    description: string;
+    category: string;
+    supplierId?: string;
+    paymentMethod: PaymentMethod;
+    amount: number;
+    date?: string; // NUEVO: "YYYY-MM-DD"; si se omite, es hoy.
+  },
 ): AppData {
   const description = input.description.trim();
   if (!description) throw new Error("Escribe la descripción del gasto.");
   if (!data.expenseCategories.includes(input.category)) throw new Error("Selecciona una categoría.");
   if (!Number.isFinite(input.amount) || input.amount <= 0) throw new Error("El monto debe ser mayor que cero.");
+  // NUEVO: fecha del gasto. Se valida antes de tocar la caja.
+  const day = input.date ?? localDayKey();
+  if (!day.trim()) throw new Error("Escribe la fecha del gasto.");
+  if (!isValidDayKey(day)) throw new Error("La fecha del gasto no es válida.");
+  if (day > localDayKey()) throw new Error("La fecha del gasto no puede ser posterior a hoy.");
   let cashSessionId: string | undefined;
+  // NUEVO: la fecha elegida no cambia la regla de caja: un gasto en efectivo siempre exige caja abierta.
   if (input.paymentMethod === "Efectivo") {
     const session = openCashSession(data);
     if (!session) throw new Error("Abre una caja para pagar este gasto en efectivo.");
     cashSessionId = session.id;
   }
+  const [y, mo, d] = day.split("-").map(Number) as [number, number, number];
   const expense: Expense = {
     id: crypto.randomUUID(),
-    date: new Date().toISOString(),
+    // NUEVO: se guarda a mediodía local para que el día no cambie al mostrarlo en cualquier zona de Ecuador.
+    date: new Date(y, mo - 1, d, 12).toISOString(),
     description,
     category: input.category,
     paymentMethod: input.paymentMethod,

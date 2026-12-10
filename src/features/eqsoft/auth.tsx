@@ -1,5 +1,6 @@
 // NUEVO ARCHIVO: inicio de sesión, roles y permisos de EQSOFT (simulado en el navegador).
 import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from "react";
+import { hashPassword, verifyPassword, type PasswordRecord } from "./password"; // NUEVO
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { navigation, slugify } from "./navigation";
 
@@ -63,12 +64,24 @@ export const ROLE_INFO: Record<Role, { label: string; description: string; areas
 export type AppUser = {
   id: string;
   username: string;
-  password: string;
   name: string;
   role: Role;
   areas: Area[]; // solo se usa cuando el rol es "personalizado"
   active: boolean;
+  passwordHash?: PasswordRecord; // NUEVO: lo que se guarda; nunca la contraseña
+  password?: string; // NUEVO: formato anterior en texto plano; solo para migrar y para las cuentas demo del código
 };
+
+// NUEVO: convierte a hash las cuentas que aún tienen contraseña en texto plano.
+export async function migratePlaintextUsers(users: AppUser[]): Promise<AppUser[]> {
+  return Promise.all(
+    users.map(async (u) => {
+      if (u.password === undefined) return u;
+      const { password, ...rest } = u;
+      return { ...rest, passwordHash: await hashPassword(password) };
+    }),
+  );
+}
 
 export type UserInput = {
   name: string;
@@ -173,18 +186,26 @@ export function guardForPath(pathname: string): Guard {
 export type LoginMode = "staff" | "mesero";
 
 // NUEVO: valida credenciales. Las cuentas de mesero sólo entran por el acceso de Meseros, y viceversa.
-export function findLogin(
+export async function findLogin(
   users: AppUser[],
   username: string,
   password: string,
   mode: LoginMode,
-): { user: AppUser } | { error: string } {
+): Promise<{ user: AppUser; upgraded?: AppUser } | { error: string }> {
   const found = users.find((u) => u.username === username.trim().toLowerCase());
-  if (!found || found.password !== password) return { error: "Usuario o contraseña incorrectos." };
+  if (!found) return { error: "Usuario o contraseña incorrectos." };
+  // NUEVO: se compara con el hash; solo una cuenta aún en texto plano se compara directamente.
+  const valid = found.passwordHash
+    ? await verifyPassword(password, found.passwordHash)
+    : found.password !== undefined && found.password === password;
+  if (!valid) return { error: "Usuario o contraseña incorrectos." };
   if (!found.active) return { error: "Esta cuenta está desactivada. Consulta al administrador." };
   if (mode === "mesero" && found.role !== "mesero") return { error: "Esta cuenta no es de mesero. Usa el acceso administrativo." };
   if (mode === "staff" && found.role === "mesero") return { error: "Las cuentas de mesero ingresan por el acceso de Meseros." };
-  return { user: found };
+  if (found.passwordHash) return { user: found };
+  // NUEVO: primer inicio de sesión exitoso de una cuenta antigua: se guarda solo el hash.
+  const upgraded = (await migratePlaintextUsers([found]))[0]!;
+  return { user: upgraded, upgraded };
 }
 
 export function initialsOf(name: string): string {
@@ -203,7 +224,7 @@ const MIN_PASSWORD = 4;
 const isActiveAdmin = (u: AppUser) => u.role === "administrador" && u.active;
 const countActiveAdmins = (users: AppUser[]) => users.filter(isActiveAdmin).length;
 
-export function checkUserChange(users: AppUser[], input: UserInput, editingId?: string): string | null {
+export async function checkUserChange(users: AppUser[], input: UserInput, editingId?: string): Promise<string | null> {
   const name = input.name.trim();
   const username = input.username.trim().toLowerCase();
   const password = input.password ?? "";
@@ -241,10 +262,10 @@ type AuthValue = {
   ready: boolean;
   users: AppUser[];
   user: AppUser | null;
-  login: (username: string, password: string, mode?: LoginMode) => string | null;
+  login: (username: string, password: string, mode?: LoginMode) => Promise<string | null>;
   logout: () => void;
-  saveUser: (input: UserInput, id?: string) => string | null;
-  removeUser: (id: string) => string | null;
+  saveUser: (input: UserInput, id?: string) => Promise<string | null>;
+  removeUser: (id: string) => Promise<string | null>;
 };
 
 const AuthContext = createContext<AuthValue | null>(null);
@@ -259,10 +280,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const users = savedUsers;
   const sessionId = sessionStore.value;
   const setUsers = usersStore.update;
+  // NUEVO: el hook guarda el valor inicial al hidratar, así que las contraseñas en texto plano se convierten a hash aquí.
   useEffect(() => {
-    if (usersStore.ready && !hasMesero)
-      setUsers((prev) => (prev.some((u) => u.role === "mesero") ? prev : [...prev, seedMesero]));
-  }, [usersStore.ready, hasMesero, setUsers, seedMesero]);
+    if (!usersStore.ready) return;
+    const needsMesero = !hasMesero;
+    const needsHash = savedUsers.some((u) => u.password !== undefined);
+    if (!needsMesero && !needsHash) return;
+    let cancelled = false;
+    void (async () => {
+      const base = await migratePlaintextUsers(savedUsers);
+      const seeded = needsMesero ? await migratePlaintextUsers([seedMesero]) : [];
+      if (!cancelled) setUsers([...base, ...seeded]);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [usersStore.ready, hasMesero, savedUsers, setUsers, seedMesero]);
   const setSession = sessionStore.update;
   const ready = usersStore.ready && sessionStore.ready;
 
@@ -272,42 +305,54 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const login = useCallback(
-    (username: string, password: string, mode: LoginMode = "staff") => {
-      const result = findLogin(users, username, password, mode);
+    async (username: string, password: string, mode: LoginMode = "staff") => {
+      const result = await findLogin(users, username, password, mode);
       if ("error" in result) return result.error;
+      if (result.upgraded) {
+        const upgraded = result.upgraded; // NUEVO: guarda el hash de la cuenta antigua
+        setUsers((prev) => prev.map((u) => (u.id === upgraded.id ? upgraded : u)));
+      }
       setSession(result.user.id);
       return null;
     },
-    [users, setSession],
+    [users, setSession, setUsers],
   );
 
   const logout = useCallback(() => setSession(null), [setSession]);
 
   const saveUser = useCallback(
-    (input: UserInput, id?: string) => {
-      const error = checkUserChange(users, input, id);
+    async (input: UserInput, id?: string) => {
+      const error = await checkUserChange(users, input, id);
       if (error) return error;
       const previous = users.find((u) => u.id === id);
+      const password = input.password || "";
+      // NUEVO: si no se escribe contraseña nueva se conserva la anterior, ya como hash.
+      const passwordHash = password
+        ? await hashPassword(password)
+        : (previous?.passwordHash ?? (previous?.password !== undefined ? await hashPassword(previous.password) : undefined));
       const record: AppUser = {
         id: id ?? crypto.randomUUID(),
         username: input.username.trim().toLowerCase(),
-        password: input.password || previous?.password || "",
         name: input.name.trim(),
         role: input.role,
         areas: input.role === "personalizado" ? input.areas : [],
         active: input.active,
+        ...(passwordHash ? { passwordHash } : {}),
       };
-      setUsers((prev) => (id ? prev.map((u) => (u.id === id ? record : u)) : [...prev, record]));
+      // NUEVO: cualquier cuenta en texto plano se convierte antes de guardar la lista.
+      const migrated = await migratePlaintextUsers(users);
+      setUsers(id ? migrated.map((u) => (u.id === id ? record : u)) : [...migrated, record]);
       return null;
     },
     [users, setUsers],
   );
 
   const removeUser = useCallback(
-    (id: string) => {
+    async (id: string) => {
       const error = checkUserRemoval(users, id, sessionId ?? "");
       if (error) return error;
-      setUsers((prev) => prev.filter((u) => u.id !== id));
+      const migrated = await migratePlaintextUsers(users); // NUEVO
+      setUsers(migrated.filter((u) => u.id !== id));
       return null;
     },
     [users, sessionId, setUsers],

@@ -18,7 +18,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { navigation, slugify } from "./navigation";
-import { useEqsoft } from "./store";
+import { useEqsoft, useModules } from "./store"; // NUEVO: useModules
+import { isMenuLabelEnabled, isSlugEnabled } from "./modules"; // NUEVO
 import { canAccess, guardForLabel, guardForPath, initialsOf, ROLE_INFO, useAuth } from "./auth"; // NUEVO
 import { FirmaDialog } from "./screens";
 import { AppBanner } from "./extras-remote-screens";
@@ -28,6 +29,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const { storageError, ready, data } = useEqsoft();
   const { user, logout } = useAuth(); // NUEVO
+  const modules = useModules(); // NUEVO: módulos activos
   const allowed = canAccess(user, guardForPath(path)); // NUEVO: bloquea módulos sin permiso
   // NUEVO: el mesero entra directo a sus mesas en lugar del dashboard de ventas.
   useEffect(() => {
@@ -94,7 +96,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         </Link>
         <nav className="sidebar-scroll">
           <div className="nav-caption">MENÚ PRINCIPAL</div>
-          {navigation.filter((item) => canAccess(user, guardForLabel(item.label))).map((item) => { // NUEVO: menú según permisos
+          {navigation.filter((item) => canAccess(user, guardForLabel(item.label)) && isMenuLabelEnabled(modules.state, item.label)).map((item) => { // NUEVO: menú según permisos y módulos activos
             const hasChildren = "children" in item && item.children;
             const isOpen = expanded.includes(item.label);
             const active =
@@ -174,7 +176,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
                 )}
                 {hasChildren && isOpen && (
                   <div className="nav-children">
-                    {item.children?.filter((child) => canAccess(user, guardForPath(`/modulo/${slugify(`${item.label} ${child}`)}`))).map((child) => ( // NUEVO: submenús según permisos
+                    {item.children?.filter((child) => canAccess(user, guardForPath(`/modulo/${slugify(`${item.label} ${child}`)}`)) && isSlugEnabled(modules.state, slugify(`${item.label} ${child}`))).map((child) => ( // NUEVO: submenús según permisos y módulos activos
                       <div key={child}>{target(item.label, child)}</div>
                     ))}
                   </div>

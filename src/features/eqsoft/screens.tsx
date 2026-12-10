@@ -14,6 +14,8 @@ import { DataScreen, ToneButton, later, type DataScreenConfig } from "./data-scr
 import { PageHeader } from "./page";
 import { useEqsoft } from "./store";
 import { firmaPrices } from "./firma";
+import { dateRangeError, filterInvoicesByDate, invoiceTotals, monthRange, money } from "./model"; // NUEVO
+import { openReportPdf, salesReport } from "./report-exports"; // NUEVO: PDF de facturas
 import { salesCustomScreens, salesTableScreens } from "./sales-screens";
 import { purchaseCustomScreens, purchaseTableScreens } from "./purchases-screens";
 import { servicesCustomScreens, technicalServiceScreens, treasuryTableScreens } from "./services-screens";
@@ -353,6 +355,11 @@ function WorkOrders() {
 function ElectronicInvoices() {
   const { data } = useEqsoft();
   const [tab, setTab] = useState("VENTAS");
+  const [range, setRange] = useState(() => monthRange()); // NUEVO: mes en curso por defecto
+  const rangeError = dateRangeError(range.from, range.to); // NUEVO
+  const inRange = rangeError ? [] : filterInvoicesByDate(data.invoices, range.from, range.to); // NUEVO
+  const totals = invoiceTotals(inRange); // NUEVO: solo facturas filtradas y no anuladas
+  const rows = tab === "VENTAS" ? inRange : [];
   return (
     <>
       <PageHeader title="Facturas Electrónicas" subtitle="Comprobantes simulados (no se envían al SRI)" actions={
@@ -363,33 +370,53 @@ function ElectronicInvoices() {
       </div>
       <section className="panel">
         <div className="filter-bar">
-          <label>Desde<Input type="date" defaultValue="2026-12-01" /></label>
-          <label>Hasta<Input type="date" defaultValue="2026-12-31" /></label>
+          {/* NUEVO: campos controlados; antes eran valores fijos sin efecto */}
+          <label>Desde<Input type="date" value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} /></label>
+          <label>Hasta<Input type="date" value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} /></label>
           {sel(["Matriz"], "Sucursal")}
           {sel(["Ventas"], "Documento")}
-          <ToneButton tone="green" title="Buscar" onClick={() => toast.success("Búsqueda realizada")}><Search /></ToneButton>
+          <ToneButton tone="green" onClick={() => setRange(monthRange())}>Mes en curso</ToneButton>
+          {/* NUEVO: PDF con el mismo rango y los mismos totales que la pantalla */}
+          <Button
+            variant="outline"
+            disabled={!!rangeError || totals.count === 0}
+            onClick={() => {
+              if (!openReportPdf(salesReport(data, range, new Date().toLocaleString("es-EC"))))
+                toast.error("El navegador bloqueó la ventana de impresión. Permite las ventanas emergentes para este sitio.");
+            }}
+          >
+            Exportar PDF
+          </Button>
         </div>
+        {rangeError && <p role="alert" className="px-4 pt-2 text-sm text-destructive">{rangeError}</p>}
         <div className="tab-row" role="tablist">
           {["VENTAS", "RETENCIONES", "NOTAS DE CRÉDITO", "GUÍAS DE REMISIÓN", "LIQUIDACIÓN DE COMPRA"].map((t) => (
             <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>{t}</button>
           ))}
         </div>
+        {tab === "VENTAS" && !rangeError && (
+          <p className="px-4 pt-3 text-sm" aria-live="polite">
+            {rows.length} resultado{rows.length === 1 ? "" : "s"} · {totals.count} emitida{totals.count === 1 ? "" : "s"} sin anular · Base {money(totals.subtotal)} · IVA {money(totals.tax)} · Total {money(totals.total)}
+          </p>
+        )}
         <div className="table-wrap">
           <table className="data-table">
             <thead><tr>{["Acción", "Fecha", "#Factura", "Estado", "Cliente", "Sucursal", "Clave Acceso", "Base IVA 15%", "Base IVA 5%", "Base DIFERENCIADO", "Base IVA 0%", "Monto IVA"].map((h) => <th key={h}>{h}</th>)}</tr></thead>
             <tbody>
-              {tab === "VENTAS" && data.invoices.map((inv) => (
+              {rows.map((inv) => (
                 <tr key={inv.id}>
                   <td><Button asChild size="sm" className="tone-blue"><Link to="/documentos">Ver</Link></Button></td>
                   <td>{new Date(inv.date).toLocaleDateString("es-EC")}</td><td>{inv.number}</td>
-                  <td><span className="status warning">Simulada</span></td><td>{inv.customer}</td><td>Matriz</td>
+                  {/* NUEVO: las anuladas se marcan en vez de mostrarse como emitidas */}
+                  <td>{inv.status === "Anulada" ? <span className="status">Anulada</span> : <span className="status warning">Simulada</span>}</td>
+                  <td>{inv.customer}</td><td>Matriz</td>
                   <td>—</td><td>${inv.subtotal.toFixed(2)}</td><td>$0.00</td><td>$0.00</td><td>$0.00</td><td>${inv.tax.toFixed(2)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        {(tab !== "VENTAS" || !data.invoices.length) && <div className="empty-state"><h3>No hay documentos en este periodo</h3></div>}
+        {(tab !== "VENTAS" || !rows.length) && <div className="empty-state"><h3>No hay documentos en este periodo</h3></div>}
       </section>
     </>
   );

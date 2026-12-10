@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { dateRangeError, monthRange } from "./model"; // NUEVO
 import { ArrowUpDown, Pencil, Trash2, Eye, Check, X, Search, Inbox } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -75,6 +76,8 @@ export function DataScreen({ storageKey, config }: { storageKey: string; config:
   );
   const { value: rows, update } = useLocalStorage<Row[]>(`eqsoft-screen-${storageKey}-v2`, initial);
   const [query, setQuery] = useState("");
+  const [range, setRange] = useState(() => monthRange()); // NUEVO: mes en curso por defecto
+  const rangeError = c.dateFilters ? dateRangeError(range.from, range.to) : null; // NUEVO
   const [size, setSize] = useState(c.pageSize ?? 10);
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState<{ col: string; dir: 1 | -1 } | null>(null);
@@ -165,17 +168,18 @@ export function DataScreen({ storageKey, config }: { storageKey: string; config:
               <>
                 <label>
                   Desde
-                  <Input type="date" defaultValue="2026-12-01" />
+                  <Input type="date" value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} />
                 </label>
                 <label>
                   Hasta
-                  <Input type="date" defaultValue="2026-12-31" />
+                  <Input type="date" value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} />
                 </label>
               </>
             )}
             {c.extraFilters}
           </div>
         )}
+        {rangeError && <p role="alert" className="px-4 pt-2 text-sm text-destructive">{rangeError}</p>}
         <div className="table-toolbar">
           <label className="text-xs flex items-center gap-2">
             Mostrar

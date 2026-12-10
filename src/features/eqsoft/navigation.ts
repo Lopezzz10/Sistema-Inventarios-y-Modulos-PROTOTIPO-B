@@ -179,6 +179,7 @@ export const navigation = [
       "Vendedores",
       "Impresoras",
       "Parámetros",
+      "Módulos", // NUEVO: interruptor de módulos (solo administrador)
       "Correo",
       "Adicionales Servicio",
       "Detalles de Servicio",

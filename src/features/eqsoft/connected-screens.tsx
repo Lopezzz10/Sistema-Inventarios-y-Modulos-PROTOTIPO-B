@@ -19,6 +19,7 @@ import { money, payPurchase, registerPurchase, annulPurchase, type PurchaseLine 
 import { useAuth, ROLE_INFO } from "./auth";
 import { UsersScreen } from "./users-screens";
 import { cashConnectedScreens } from "./cash-screens"; // NUEVO
+import { modulesConnectedScreens } from "./modules-screens"; // NUEVO
 
 function Kpi({ tone, value, label, icon }: { tone: Tone; value: string; label: string; icon: ReactNode }) {
   return (
@@ -431,6 +432,7 @@ export const connectedScreens: Record<string, () => ReactNode> = {
   "configuracion-vendedores": VendedoresScreen,
   "configuracion-usuarios": UsersScreen,
   ...cashConnectedScreens, // NUEVO: apertura y cierre de caja
+  ...modulesConnectedScreens, // NUEVO: Configuración · Módulos
   ...expenseConnectedScreens, // NUEVO: proveedores, gastos y categorías
   ...restaurantConnectedScreens, // NUEVO: restaurante
 };
