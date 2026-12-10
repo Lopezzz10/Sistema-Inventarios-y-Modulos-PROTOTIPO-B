@@ -63,6 +63,7 @@ export interface Purchase {
   number: string;
   date: string;
   supplier: string;
+  supplierId: string; // NUEVO
   items: PurchaseItem[];
   subtotal: number;
   tax: number;
@@ -76,12 +77,37 @@ export interface PurchaseLine {
   cost: number;
 }
 
+// NUEVO: proveedores del catálogo compartido por Compras, Tesorería y Respaldo.
+export interface Supplier {
+  id: string;
+  name: string;
+  ruc: string;
+  phone: string;
+  email: string;
+  city: string;
+}
+
+// NUEVO: gasto operativo. En efectivo descuenta de la caja abierta; en tarjeta o transferencia sale del banco.
+export interface Expense {
+  id: string;
+  date: string;
+  description: string;
+  category: string;
+  supplierId?: string;
+  paymentMethod: PaymentMethod;
+  amount: number;
+  cashSessionId?: string;
+}
+
 export interface AppData {
   products: Product[];
   customers: Customer[];
   invoices: Invoice[];
   purchases: Purchase[]; // NUEVO
   cashSessions: CashSession[]; // NUEVO
+  suppliers: Supplier[]; // NUEVO
+  expenses: Expense[]; // NUEVO
+  expenseCategories: string[]; // NUEVO
 }
 export const initialData: AppData = {
   products: [
@@ -158,6 +184,17 @@ export const initialData: AppData = {
   invoices: [{"id": "demo-10", "number": "001-001-000000010", "date": "2026-12-09T15:00:00.000Z", "customer": "Ana Lucía Rivera", "items": [{"name": "Mouse inalámbrico Logitech M185", "quantity": 4, "price": 18.5}], "subtotal": 74.0, "tax": 11.1, "total": 85.1}, {"id": "demo-9", "number": "001-001-000000009", "date": "2026-12-08T15:00:00.000Z", "customer": "Juan Pablo Cevallos", "items": [{"name": "Impresora Epson EcoTank L3250", "quantity": 1, "price": 275}, {"name": "Teclado mecánico Redragon K552", "quantity": 1, "price": 45}], "subtotal": 320, "tax": 48.0, "total": 368.0}, {"id": "demo-8", "number": "001-001-000000008", "date": "2026-12-07T15:00:00.000Z", "customer": "Comercial Andina S.A.", "items": [{"name": "Monitor Samsung 24 pulgadas", "quantity": 3, "price": 189.9}], "subtotal": 569.7, "tax": 85.46, "total": 655.16}, {"id": "demo-7", "number": "001-001-000000007", "date": "2026-12-06T15:00:00.000Z", "customer": "María Fernanda López", "items": [{"name": "Teclado mecánico Redragon K552", "quantity": 2, "price": 45}], "subtotal": 90, "tax": 13.5, "total": 103.5}, {"id": "demo-6", "number": "001-001-000000006", "date": "2026-12-05T15:00:00.000Z", "customer": "Diego Salazar", "items": [{"name": "Laptop Lenovo ThinkPad E14", "quantity": 1, "price": 850}, {"name": "Mouse inalámbrico Logitech M185", "quantity": 3, "price": 18.5}], "subtotal": 905.5, "tax": 135.83, "total": 1041.33}, {"id": "demo-5", "number": "001-001-000000005", "date": "2026-12-04T15:00:00.000Z", "customer": "Ferretería El Tornillo", "items": [{"name": "Impresora Epson EcoTank L3250", "quantity": 1, "price": 275}], "subtotal": 275, "tax": 41.25, "total": 316.25}, {"id": "demo-4", "number": "001-001-000000004", "date": "2026-12-03T15:00:00.000Z", "customer": "Ana Lucía Rivera", "items": [{"name": "Teclado mecánico Redragon K552", "quantity": 1, "price": 45}, {"name": "Mouse inalámbrico Logitech M185", "quantity": 1, "price": 18.5}], "subtotal": 63.5, "tax": 9.53, "total": 73.03}, {"id": "demo-3", "number": "001-001-000000003", "date": "2026-12-02T15:00:00.000Z", "customer": "Juan Pablo Cevallos", "items": [{"name": "Monitor Samsung 24 pulgadas", "quantity": 2, "price": 189.9}], "subtotal": 379.8, "tax": 56.97, "total": 436.77}, {"id": "demo-2", "number": "001-001-000000002", "date": "2026-12-01T15:00:00.000Z", "customer": "Comercial Andina S.A.", "items": [{"name": "Laptop Lenovo ThinkPad E14", "quantity": 1, "price": 850}], "subtotal": 850, "tax": 127.5, "total": 977.5}, {"id": "demo-1", "number": "001-001-000000001", "date": "2026-11-30T15:00:00.000Z", "customer": "María Fernanda López", "items": [{"name": "Mouse inalámbrico Logitech M185", "quantity": 2, "price": 18.5}], "subtotal": 37.0, "tax": 5.55, "total": 42.55}],
   purchases: [], // NUEVO
   cashSessions: [], // NUEVO
+  suppliers: [
+    { id: "s1", name: "Redes del Pacífico", ruc: "0991122334001", phone: "04 255 8899", email: "ventas@redes.example", city: "Guayaquil" },
+    { id: "s2", name: "Distribuidora Tecno S.A.", ruc: "1790011223001", phone: "02 234 5678", email: "ventas@tecno.example", city: "Quito" },
+    { id: "s3", name: "Papelería Central", ruc: "0992233445001", phone: "04 230 1122", email: "info@papeleria.example", city: "Guayaquil" },
+  ], // NUEVO
+  expenses: [
+    { id: "e1", date: "2026-12-09T15:00:00.000Z", description: "Resmas de papel", category: "Suministros", supplierId: "s3", paymentMethod: "Efectivo", amount: 18.75 },
+    { id: "e2", date: "2026-12-05T15:00:00.000Z", description: "Pago de internet", category: "Servicios básicos", paymentMethod: "Transferencia", amount: 35 },
+    { id: "e3", date: "2026-12-08T15:00:00.000Z", description: "Combustible de reparto", category: "Transporte", paymentMethod: "Tarjeta", amount: 22.5 },
+  ], // NUEVO
+  expenseCategories: ["Servicios básicos", "Transporte", "Suministros"], // NUEVO
 };
 export const money = (value: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value);
@@ -212,8 +249,9 @@ export function authorizeInvoice(
 }
 
 // NUEVO: registra una compra, suma el stock de cada producto y crea una cuenta por pagar pendiente.
-export function registerPurchase(data: AppData, supplier: string, lines: PurchaseLine[]): AppData {
-  if (!supplier.trim()) throw new Error("Selecciona un proveedor.");
+export function registerPurchase(data: AppData, supplierId: string, lines: PurchaseLine[]): AppData {
+  const supplier = data.suppliers.find((s) => s.id === supplierId);
+  if (!supplier) throw new Error("Selecciona un proveedor.");
   if (!lines.length) throw new Error("Agrega al menos un producto a la compra.");
   const items: PurchaseItem[] = lines.map((line) => {
     const product = data.products.find((p) => p.id === line.productId);
@@ -229,7 +267,8 @@ export function registerPurchase(data: AppData, supplier: string, lines: Purchas
     id: crypto.randomUUID(),
     number: `CP-${String(data.purchases.length + 1).padStart(6, "0")}`,
     date: new Date().toISOString(),
-    supplier: supplier.trim(),
+    supplier: supplier.name,
+    supplierId: supplier.id,
     items,
     subtotal,
     tax,
@@ -270,8 +309,14 @@ export function salesByMethod(data: AppData, sessionId: string): Record<PaymentM
   return totals;
 }
 
+// Gastos pagados en efectivo desde una caja.
+export function cashExpensesOf(data: AppData, sessionId: string): number {
+  return round(data.expenses.filter((e) => e.cashSessionId === sessionId).reduce((sum, e) => sum + e.amount, 0));
+}
+
+// Efectivo que debe haber: monto inicial + ventas en efectivo - gastos pagados en efectivo.
 export function expectedCash(data: AppData, session: CashSession): number {
-  return round(session.openingAmount + salesByMethod(data, session.id).Efectivo);
+  return round(session.openingAmount + salesByMethod(data, session.id).Efectivo - cashExpensesOf(data, session.id));
 }
 
 export function openCashRegister(data: AppData, openedBy: string, openingAmount: number): AppData {
@@ -310,3 +355,94 @@ export function closeCashRegister(data: AppData, closedBy: string, countedAmount
     cashSessions: data.cashSessions.map((s) => (s.id === session.id ? closed : s)),
   };
 }
+
+/* ------------------------------------------------------------------ */
+/* NUEVO: proveedores, gastos y categorías                             */
+/* ------------------------------------------------------------------ */
+
+export type SupplierInput = Omit<Supplier, "id">;
+
+function checkSupplier(data: AppData, input: SupplierInput, id?: string) {
+  const name = input.name.trim();
+  if (!name) throw new Error("Escribe el nombre del proveedor.");
+  if (data.suppliers.some((s) => s.id !== id && s.name.toLowerCase() === name.toLowerCase()))
+    throw new Error("Ya existe un proveedor con ese nombre.");
+  return { ...input, name, ruc: input.ruc.trim(), phone: input.phone.trim(), email: input.email.trim(), city: input.city.trim() };
+}
+
+export function addSupplier(data: AppData, input: SupplierInput): AppData {
+  const clean = checkSupplier(data, input);
+  return { ...data, suppliers: [...data.suppliers, { id: crypto.randomUUID(), ...clean }] };
+}
+
+// Al renombrar, las compras ya registradas muestran el nombre nuevo (se enlazan por id).
+export function updateSupplier(data: AppData, id: string, input: SupplierInput): AppData {
+  const clean = checkSupplier(data, input, id);
+  return {
+    ...data,
+    suppliers: data.suppliers.map((s) => (s.id === id ? { ...s, ...clean } : s)),
+    purchases: data.purchases.map((p) => (p.supplierId === id ? { ...p, supplier: clean.name } : p)),
+  };
+}
+
+export function removeSupplier(data: AppData, id: string): AppData {
+  if (data.purchases.some((p) => p.supplierId === id) || data.expenses.some((e) => e.supplierId === id))
+    throw new Error("Este proveedor tiene compras o gastos registrados y no se puede eliminar.");
+  return { ...data, suppliers: data.suppliers.filter((s) => s.id !== id) };
+}
+
+export function registerExpense(
+  data: AppData,
+  input: { description: string; category: string; supplierId?: string; paymentMethod: PaymentMethod; amount: number },
+): AppData {
+  const description = input.description.trim();
+  if (!description) throw new Error("Escribe la descripción del gasto.");
+  if (!data.expenseCategories.includes(input.category)) throw new Error("Selecciona una categoría.");
+  if (!Number.isFinite(input.amount) || input.amount <= 0) throw new Error("El monto debe ser mayor que cero.");
+  let cashSessionId: string | undefined;
+  if (input.paymentMethod === "Efectivo") {
+    const session = openCashSession(data);
+    if (!session) throw new Error("Abre una caja para pagar este gasto en efectivo.");
+    cashSessionId = session.id;
+  }
+  const expense: Expense = {
+    id: crypto.randomUUID(),
+    date: new Date().toISOString(),
+    description,
+    category: input.category,
+    paymentMethod: input.paymentMethod,
+    amount: round(input.amount),
+    ...(input.supplierId ? { supplierId: input.supplierId } : {}),
+    ...(cashSessionId ? { cashSessionId } : {}),
+  };
+  return { ...data, expenses: [expense, ...data.expenses] };
+}
+
+export function removeExpense(data: AppData, id: string): AppData {
+  const expense = data.expenses.find((e) => e.id === id);
+  if (!expense) return data;
+  if (expense.cashSessionId) {
+    const session = data.cashSessions.find((c) => c.id === expense.cashSessionId);
+    if (session?.status === "Cerrada") throw new Error("Este gasto pertenece a una caja cerrada.");
+  }
+  return { ...data, expenses: data.expenses.filter((e) => e.id !== id) };
+}
+
+export function addExpenseCategory(data: AppData, name: string): AppData {
+  const clean = name.trim();
+  if (!clean) throw new Error("Escribe el nombre de la categoría.");
+  if (data.expenseCategories.some((c) => c.toLowerCase() === clean.toLowerCase()))
+    throw new Error("Esa categoría ya existe.");
+  return { ...data, expenseCategories: [...data.expenseCategories, clean] };
+}
+
+export function removeExpenseCategory(data: AppData, name: string): AppData {
+  if (data.expenses.some((e) => e.category === name))
+    throw new Error("Hay gastos en esta categoría y no se puede eliminar.");
+  return { ...data, expenseCategories: data.expenseCategories.filter((c) => c !== name) };
+}
+
+// Gastos pagados con tarjeta o transferencia: salen del banco y afectan a Tesorería.
+export const bankExpensesTotal = (data: AppData): number =>
+  round(data.expenses.filter((e) => e.paymentMethod !== "Efectivo").reduce((sum, e) => sum + e.amount, 0));
+

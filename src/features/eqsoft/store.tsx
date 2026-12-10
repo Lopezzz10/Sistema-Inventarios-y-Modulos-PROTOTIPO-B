@@ -8,7 +8,14 @@ export function EqsoftProvider({ children }: { children: ReactNode }) {
   const store = useMemo(
     () => ({
       ...raw,
-      value: { ...raw.value, purchases: raw.value.purchases ?? [], cashSessions: raw.value.cashSessions ?? [] },
+      value: {
+        ...raw.value,
+        purchases: raw.value.purchases ?? [],
+        cashSessions: raw.value.cashSessions ?? [],
+        suppliers: raw.value.suppliers ?? initialData.suppliers,
+        expenses: raw.value.expenses ?? initialData.expenses,
+        expenseCategories: raw.value.expenseCategories ?? initialData.expenseCategories,
+      },
     }),
     [raw.value, raw.ready, raw.storageError, raw.update],
   );

@@ -13,6 +13,7 @@ import {
   openCashRegister,
   openCashSession,
   closeCashRegister,
+  cashExpensesOf,
   expectedCash,
   salesByMethod,
   type CashSession,
@@ -171,6 +172,9 @@ export function CashClosing() {
         <Kpi tone="orange" value={money(sales.Transferencia)} label="Ventas por transferencia" icon={<CreditCard />} />
       </div>
       <section className="panel p-4 space-y-4 max-w-md">
+        <p className="text-sm">
+          Gastos pagados en efectivo: <b>{money(cashExpensesOf(data, session.id))}</b> {/* NUEVO */}
+        </p>
         <p className="text-sm">
           Efectivo esperado en caja: <b>{money(expected)}</b>
         </p>

@@ -105,13 +105,9 @@ function Kpi({ tone, value, label, icon }: { tone: Tone; value: string; label: s
 function PurchasesOverview() {
   // Mismo storage key que usa la tabla: el resumen refleja los cambios reales.
   const { data } = useEqsoft(); // NUEVO: compras reales desde el estado compartido
-  const expensesCfg = purchaseTableScreens["compras-gastos"]!;
-  const providersCfg = purchaseTableScreens["compras-proveedores"]!;
-  const { value: expenses } = useLocalStorage<Row[]>("eqsoft-screen-compras-gastos-v2", initialRows(expensesCfg));
-  const { value: providers } = useLocalStorage<Row[]>("eqsoft-screen-compras-proveedores-v2", initialRows(providersCfg));
 
   const purchased = data.purchases.reduce((s, p) => s + p.total, 0);
-  const spent = expenses.reduce((s, r) => s + parseMoney(r["Monto"]), 0);
+  const spent = data.expenses.reduce((s, e) => s + e.amount, 0);
   const pending = data.purchases.filter((p) => p.status === "Pendiente").length;
 
   return (
@@ -122,7 +118,7 @@ function PurchasesOverview() {
         <Kpi tone="blue" value={fmt(purchased)} label="Total en facturas de compra" icon={<FileText />} />
         <Kpi tone="orange" value={fmt(spent)} label="Total de gastos" icon={<Wallet />} />
         <Kpi tone="red" value={String(pending)} label="Facturas pendientes de pago" icon={<Inbox />} />
-        <Kpi tone="purple" value={String(providers.length)} label="Proveedores registrados" icon={<Truck />} />
+        <Kpi tone="purple" value={String(data.suppliers.length)} label="Proveedores registrados" icon={<Truck />} />
       </div>
 
       <section className="panel">

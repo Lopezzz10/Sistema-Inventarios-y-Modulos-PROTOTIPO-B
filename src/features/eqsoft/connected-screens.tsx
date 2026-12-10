@@ -9,10 +9,9 @@ import { Plus, FileText, Inbox, Wallet, CheckCircle2, Trash2, Users, ShoppingCar
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useLocalStorage } from "@/hooks/use-local-storage";
 import { PageHeader } from "./page";
-import { ToneButton, type Row, type Tone } from "./data-screen";
-import { purchaseTableScreens } from "./purchases-screens";
+import { ToneButton, type Tone } from "./data-screen";
+import { expenseConnectedScreens } from "./expenses-screens"; // NUEVO
 import { useEqsoft } from "./store";
 import { money, payPurchase, registerPurchase, type PurchaseLine } from "./model";
 import { useAuth, ROLE_INFO } from "./auth";
@@ -33,23 +32,14 @@ function Kpi({ tone, value, label, icon }: { tone: Tone; value: string; label: s
 
 const fechaCorta = (iso: string) => new Date(iso).toLocaleDateString("es-EC");
 
-// Proveedores: se leen de la tabla de Compras para que el listado de proveedores sea el mismo en ambos lados.
-function useSuppliers(): string[] {
-  const cfg = purchaseTableScreens["compras-proveedores"]!;
-  const seed = cfg.rows.map((r, i) => ({ __id: String(i + 1), Nombre: r[0] ?? "" }) as Row);
-  const { value } = useLocalStorage<Row[]>("eqsoft-screen-compras-proveedores-v2", seed);
-  return value.map((r) => r["Nombre"] ?? "").filter(Boolean);
-}
-
 /* ------------------------------------------------------------------ */
 /* Compras → Facturas de compra (suman stock y generan cuentas por pagar) */
 /* ------------------------------------------------------------------ */
 
 function ComprasFacturas() {
   const { data, setData } = useEqsoft();
-  const suppliers = useSuppliers();
   const [open, setOpen] = useState(false);
-  const [supplier, setSupplier] = useState("");
+  const [supplierId, setSupplierId] = useState("");
   const [productId, setProductId] = useState("");
   const [quantity, setQuantity] = useState("1");
   const [cost, setCost] = useState("");
@@ -82,9 +72,9 @@ function ComprasFacturas() {
 
   const save = () => {
     try {
-      setData(registerPurchase(data, supplier, draft));
+      setData(registerPurchase(data, supplierId, draft));
       setDraft([]);
-      setSupplier("");
+      setSupplierId("");
       setOpen(false);
       toast.success("Compra registrada", {
         description: "El stock de Almacén se actualizó y la factura quedó pendiente de pago.",
@@ -123,11 +113,11 @@ function ComprasFacturas() {
           <div className="p-4 space-y-4">
             <label className="text-xs font-medium grid gap-2">
               Proveedor
-              <select className="native-select" value={supplier} onChange={(e) => setSupplier(e.target.value)}>
+              <select className="native-select" value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
                 <option value="">Selecciona un proveedor</option>
-                {suppliers.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
+                {data.suppliers.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
                   </option>
                 ))}
               </select>
@@ -207,7 +197,7 @@ function ComprasFacturas() {
                 <Button variant="outline" onClick={() => setOpen(false)}>
                   Cancelar
                 </Button>
-                <Button onClick={save} disabled={!draft.length || !supplier}>
+                <Button onClick={save} disabled={!draft.length || !supplierId}>
                   Registrar compra
                 </Button>
               </div>
@@ -422,4 +412,5 @@ export const connectedScreens: Record<string, () => ReactNode> = {
   "configuracion-vendedores": VendedoresScreen,
   "configuracion-usuarios": UsersScreen,
   ...cashConnectedScreens, // NUEVO: apertura y cierre de caja
+  ...expenseConnectedScreens, // NUEVO: proveedores, gastos y categorías
 };

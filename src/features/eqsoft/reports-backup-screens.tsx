@@ -304,14 +304,14 @@ function BackupSales() {
 }
 
 function BackupSuppliers() {
-  const suppliers = useTable("compras-proveedores", purchaseTableScreens["compras-proveedores"]!);
-  return <BackupPanel title="Respaldo de Proveedores" count={suppliers.length} unit="Proveedores" file="eqsoft-respaldo-proveedores" getPayload={() => suppliers} />;
+  const { data } = useEqsoft(); // NUEVO: proveedores desde el estado compartido
+  return <BackupPanel title="Respaldo de Proveedores" count={data.suppliers.length} unit="Proveedores" file="eqsoft-respaldo-proveedores" getPayload={() => data.suppliers} />;
 }
 
 function BackupPurchases() {
   const { data } = useEqsoft();
   const invoices = data.purchases; // NUEVO: compras desde el estado compartido
-  const expenses = useTable("compras-gastos", purchaseTableScreens["compras-gastos"]!);
+  const expenses = data.expenses; // NUEVO: gastos desde el estado compartido
   return (
     <BackupPanel
       title="Respaldo de Compras"

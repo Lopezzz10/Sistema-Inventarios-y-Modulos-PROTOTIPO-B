@@ -1,3 +1,4 @@
+import { bankExpensesTotal } from "./model"; // NUEVO
 import { useEqsoft } from "./store"; // NUEVO
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
@@ -115,7 +116,8 @@ function TreasuryOverview() {
         <Kpi tone="green" value={fmt(toCollect)} label="Saldo por cobrar" icon={<HandCoins />} />
         <Kpi tone="red" value={fmt(toPay)} label="Saldo por pagar" icon={<Wallet />} />
         <Kpi tone="orange" value={String(overdue)} label="Créditos pendientes" icon={<Inbox />} />
-        <Kpi tone="blue" value={fmt(toCollect - toPay)} label="Posición neta" icon={<Landmark />} />
+        <Kpi tone="orange" value={fmt(bankExpensesTotal(data))} label="Gastos pagados con banco" icon={<Wallet />} /> {/* NUEVO */}
+        <Kpi tone="blue" value={fmt(toCollect - toPay - bankExpensesTotal(data))} label="Posición neta" icon={<Landmark />} />
       </div>
 
       <section className="panel">
