@@ -265,7 +265,7 @@ const configSubModules: { label: string; tone: Tone }[] = [
 
 function ConfigOverview() {
   const { users } = useAuth(); // NUEVO: usuarios reales del sistema de acceso
-  const sellers = useTable("configuracion-vendedores", configTableScreens["configuracion-vendedores"]!);
+  const sellers = users.filter((u) => u.role === "vendedor" || u.role === "administrador"); // NUEVO: desde usuarios
   const params = useTable("configuracion-parametros", configTableScreens["configuracion-parametros"]!);
   const mail = useTable("configuracion-correo", configTableScreens["configuracion-correo"]!);
   return (

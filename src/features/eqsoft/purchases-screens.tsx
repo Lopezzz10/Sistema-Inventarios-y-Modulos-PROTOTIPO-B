@@ -1,3 +1,4 @@
+import { useEqsoft } from "./store"; // NUEVO
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { FileText, Wallet, Tags, Truck, Inbox } from "lucide-react";
@@ -103,16 +104,15 @@ function Kpi({ tone, value, label, icon }: { tone: Tone; value: string; label: s
 
 function PurchasesOverview() {
   // Mismo storage key que usa la tabla: el resumen refleja los cambios reales.
-  const invoicesCfg = purchaseTableScreens["compras-facturas"]!;
+  const { data } = useEqsoft(); // NUEVO: compras reales desde el estado compartido
   const expensesCfg = purchaseTableScreens["compras-gastos"]!;
   const providersCfg = purchaseTableScreens["compras-proveedores"]!;
-  const { value: invoices } = useLocalStorage<Row[]>("eqsoft-screen-compras-facturas-v2", initialRows(invoicesCfg));
   const { value: expenses } = useLocalStorage<Row[]>("eqsoft-screen-compras-gastos-v2", initialRows(expensesCfg));
   const { value: providers } = useLocalStorage<Row[]>("eqsoft-screen-compras-proveedores-v2", initialRows(providersCfg));
 
-  const purchased = invoices.reduce((s, r) => s + parseMoney(r["Total"]), 0);
+  const purchased = data.purchases.reduce((s, p) => s + p.total, 0);
   const spent = expenses.reduce((s, r) => s + parseMoney(r["Monto"]), 0);
-  const pending = invoices.filter((r) => r["Estado"] === "Pendiente").length;
+  const pending = data.purchases.filter((p) => p.status === "Pendiente").length;
 
   return (
     <>

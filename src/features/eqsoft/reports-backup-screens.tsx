@@ -309,7 +309,8 @@ function BackupSuppliers() {
 }
 
 function BackupPurchases() {
-  const invoices = useTable("compras-facturas", purchaseTableScreens["compras-facturas"]!);
+  const { data } = useEqsoft();
+  const invoices = data.purchases; // NUEVO: compras desde el estado compartido
   const expenses = useTable("compras-gastos", purchaseTableScreens["compras-gastos"]!);
   return (
     <BackupPanel

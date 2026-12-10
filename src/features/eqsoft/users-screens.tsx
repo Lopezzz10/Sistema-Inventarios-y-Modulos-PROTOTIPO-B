@@ -268,8 +268,3 @@ export function UsersScreen() {
     </>
   );
 }
-
-// Pantallas personalizadas que reemplazan la tabla genérica de un módulo.
-export const accessCustomScreens: Record<string, () => ReactNode> = {
-  "configuracion-usuarios": UsersScreen,
-};

@@ -1,3 +1,4 @@
+import { useEqsoft } from "./store"; // NUEVO
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Landmark, Wallet, HandCoins, Wrench, Inbox } from "lucide-react";
@@ -99,12 +100,11 @@ function Kpi({ tone, value, label, icon }: { tone: Tone; value: string; label: s
 function TreasuryOverview() {
   // Mismos storage keys que usan las tablas: el resumen refleja los cambios reales.
   const cxc = treasuryTableScreens["tesoreria-creditos-c-x-cobrar"]!;
-  const cxp = treasuryTableScreens["tesoreria-cuentas-por-pagar"]!;
+  const { data } = useEqsoft(); // NUEVO: cuentas por pagar desde las compras
   const { value: receivables } = useLocalStorage<Row[]>("eqsoft-screen-tesoreria-creditos-c-x-cobrar-v2", initialRows(cxc));
-  const { value: payables } = useLocalStorage<Row[]>("eqsoft-screen-tesoreria-cuentas-por-pagar-v2", initialRows(cxp));
 
   const toCollect = receivables.reduce((s, r) => s + parseMoney(r["Saldo"]), 0);
-  const toPay = payables.reduce((s, r) => s + parseMoney(r["Saldo"]), 0);
+  const toPay = data.purchases.filter((p) => p.status === "Pendiente").reduce((s, p) => s + p.total, 0);
   const overdue = receivables.filter((r) => r["Estado"] === "Pendiente").length;
 
   return (

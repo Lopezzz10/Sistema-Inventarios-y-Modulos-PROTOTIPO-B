@@ -13,10 +13,12 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useEqsoft } from "./store";
+import { useAuth } from "./auth"; // NUEVO
 import { authorizeInvoice, totals, money, type CartItem, type Invoice } from "./model";
 import { PageHeader } from "./page";
 export function Sales() {
   const { data, setData, ready } = useEqsoft();
+  const { user } = useAuth(); // NUEVO: vendedor en sesión
   const [query, setQuery] = useState("");
   const [cart, setCart] = useState<CartItem[]>([]);
   const [customer, setCustomer] = useState("");
@@ -45,7 +47,7 @@ export function Sales() {
   const bill = () => {
     try {
       const selected = data.customers.find((c) => c.id === customer);
-      const result = authorizeInvoice(data, cart, selected?.name ?? "Consumidor final");
+      const result = authorizeInvoice(data, cart, selected?.name ?? "Consumidor final", user?.name ?? "");
       setData(result);
       setReceipt(result.invoices[0] ?? null);
       setCart([]);
@@ -76,6 +78,7 @@ export function Sales() {
           </strong>
           <p>
             {receipt.number} · {receipt.customer} · Total {money(receipt.total)}
+            {receipt.seller ? ` · Vendedor: ${receipt.seller}` : ""} {/* NUEVO */}
           </p>
           <p>El stock se actualizó. Este comprobante no tiene validez tributaria.</p>
         </div>
