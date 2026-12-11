@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { navigation, slugify } from "./navigation";
-import { searchEntries } from "./search-index"; // NUEVO: búsqueda global
+import { searchEntries, type SearchEntry } from "./search-index"; // NUEVO: búsqueda global
 import { useEqsoft, useModules } from "./store"; // NUEVO: useModules
 import { isMenuLabelEnabled, isSlugEnabled } from "./modules"; // NUEVO
 import { canAccess, guardForLabel, guardForPath, initialsOf, ROLE_INFO, useAuth } from "./auth"; // NUEVO
@@ -42,7 +42,13 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const [expanded, setExpanded] = useState<string[]>([]);
   const [dialog, setDialog] = useState("");
   const [query, setQuery] = useState("");
-  const results = searchEntries(query); // NUEVO
+  const results = searchEntries(query); // NUEVO: resultados según lo escrito
+  // NUEVO: abre una pantalla del índice; las rutas con parámetro reciben el slug del módulo
+  const openResult = (r: SearchEntry) => {
+    const slug = r.params?.["slug"];
+    if (slug) navigate({ to: r.to, params: { slug } });
+    else navigate({ to: r.to });
+  };
   const [firma, setFirma] = useState(false);
   const toggle = () => {
     if (window.innerWidth < 641) setMobile(!mobile);
@@ -209,12 +215,16 @@ export function AppLayout({ children }: { children: ReactNode }) {
             <span className="business-name">
               COMERCIAL DEMO <ChevronDown className="inline ml-2" size={12} />
             </span>
-            <div className="relative">
+            <div className="relative"> {/* NUEVO: contenedor para la lista de resultados */}
               <form
                 className="topbar-search"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (results[0]) navigate({ to: results[0].to, params: results[0].params });
+                  // NUEVO: Enter abre el primer resultado
+                  if (results[0]) {
+                    openResult(results[0]);
+                    setQuery("");
+                  }
                 }}
               >
                 <Search size={15} />
@@ -223,9 +233,12 @@ export function AppLayout({ children }: { children: ReactNode }) {
                   placeholder="Buscar en EQSOFT…"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") setQuery("");
+                  }}
                 />
               </form>
-              {query.trim() && (
+              {query.trim() && ( // NUEVO: lista de resultados
                 <ul className="absolute left-0 top-full z-50 mt-1 max-h-80 w-96 overflow-auto rounded-md border bg-background shadow-lg">
                   {results.length === 0 && <li className="px-3 py-2 text-sm text-muted-foreground">Sin resultados</li>}
                   {results.map((r) => (
@@ -234,7 +247,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
                         type="button"
                         className="w-full px-3 py-2 text-left hover:bg-accent"
                         onClick={() => {
-                          navigate({ to: r.to, params: r.params });
+                          openResult(r);
                           setQuery("");
                         }}
                       >
