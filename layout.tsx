@@ -1,5 +1,5 @@
 import { activeInvoices } from "./model"; // NUEVO
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
 import {
   Menu,
@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { navigation, slugify } from "./navigation";
-import { searchEntries, type SearchEntry } from "./search-index"; // NUEVO: búsqueda global
+import { entryPath, searchEntries, type SearchEntry } from "./search-index"; // búsqueda global
 import { useEqsoft, useModules } from "./store"; // NUEVO: useModules
 import { isMenuLabelEnabled, isSlugEnabled } from "./modules"; // NUEVO
 import { canAccess, guardForLabel, guardForPath, initialsOf, ROLE_INFO, useAuth } from "./auth"; // NUEVO
@@ -42,13 +42,28 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const [expanded, setExpanded] = useState<string[]>([]);
   const [dialog, setDialog] = useState("");
   const [query, setQuery] = useState("");
-  const results = searchEntries(query); // NUEVO: resultados según lo escrito
-  // NUEVO: abre una pantalla del índice; las rutas con parámetro reciben el slug del módulo
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [activeResult, setActiveResult] = useState(0);
+  const searchRef = useRef<HTMLDivElement>(null);
+  // Solo resultados a los que el usuario puede entrar y cuyo módulo está activo.
+  const results = searchEntries(query, 8, (e) => {
+    const p = entryPath(e);
+    return canAccess(user, guardForPath(p)) && (!e.slug || isSlugEnabled(modules.state, e.slug));
+  });
   const openResult = (r: SearchEntry) => {
-    const slug = r.params?.["slug"];
-    if (slug) navigate({ to: r.to, params: { slug } });
-    else navigate({ to: r.to });
+    if (r.slug) navigate({ to: "/modulo/$slug", params: { slug: r.slug } });
+    else navigate({ to: r.to as "/" });
+    setQuery("");
+    setSearchOpen(false);
+    close();
   };
+  useEffect(() => {
+    const onDown = (ev: MouseEvent) => {
+      if (searchRef.current && !searchRef.current.contains(ev.target as Node)) setSearchOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, []);
   const [firma, setFirma] = useState(false);
   const toggle = () => {
     if (window.innerWidth < 641) setMobile(!mobile);
@@ -215,44 +230,62 @@ export function AppLayout({ children }: { children: ReactNode }) {
             <span className="business-name">
               COMERCIAL DEMO <ChevronDown className="inline ml-2" size={12} />
             </span>
-            <div className="relative"> {/* NUEVO: contenedor para la lista de resultados */}
+            <div className="relative" ref={searchRef}>
               <form
                 className="topbar-search"
+                role="search"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  // NUEVO: Enter abre el primer resultado
-                  if (results[0]) {
-                    openResult(results[0]);
-                    setQuery("");
-                  }
+                  const r = results[activeResult] ?? results[0];
+                  if (r) openResult(r);
                 }}
               >
                 <Search size={15} />
                 <Input
                   aria-label="Buscar módulo"
                   placeholder="Buscar en EQSOFT…"
+                  autoComplete="off"
                   value={query}
-                  onChange={(e) => setQuery(e.target.value)}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
+                    setActiveResult(0);
+                    setSearchOpen(true);
+                  }}
+                  onFocus={() => setSearchOpen(true)}
                   onKeyDown={(e) => {
-                    if (e.key === "Escape") setQuery("");
+                    if (e.key === "Escape") {
+                      setQuery("");
+                      setSearchOpen(false);
+                    } else if (e.key === "ArrowDown" && results.length) {
+                      e.preventDefault();
+                      setActiveResult((i) => (i + 1) % results.length);
+                    } else if (e.key === "ArrowUp" && results.length) {
+                      e.preventDefault();
+                      setActiveResult((i) => (i - 1 + results.length) % results.length);
+                    }
                   }}
                 />
               </form>
-              {query.trim() && ( // NUEVO: lista de resultados
-                <ul className="absolute left-0 top-full z-50 mt-1 max-h-80 w-96 overflow-auto rounded-md border bg-background shadow-lg">
-                  {results.length === 0 && <li className="px-3 py-2 text-sm text-muted-foreground">Sin resultados</li>}
-                  {results.map((r) => (
-                    <li key={r.label + r.to + JSON.stringify(r.params ?? {})}>
+              {searchOpen && query.trim() && (
+                <ul
+                  role="listbox"
+                  className="absolute left-0 top-full z-50 mt-1 max-h-80 w-[min(24rem,90vw)] overflow-auto rounded-md border bg-background text-foreground shadow-lg"
+                >
+                  {results.length === 0 && (
+                    <li className="px-3 py-2 text-sm text-muted-foreground">Sin resultados</li>
+                  )}
+                  {results.map((r, i) => (
+                    <li key={r.label + entryPath(r)} role="option" aria-selected={i === activeResult}>
                       <button
                         type="button"
-                        className="w-full px-3 py-2 text-left hover:bg-accent"
-                        onClick={() => {
-                          openResult(r);
-                          setQuery("");
-                        }}
+                        className={`w-full px-3 py-2 text-left hover:bg-accent ${i === activeResult ? "bg-accent" : ""}`}
+                        onMouseEnter={() => setActiveResult(i)}
+                        onClick={() => openResult(r)}
                       >
                         <div className="text-sm font-medium">{r.label}</div>
-                        {r.description && <div className="text-xs text-muted-foreground">{r.description}</div>}
+                        {r.description && (
+                          <div className="text-xs text-muted-foreground line-clamp-2">{r.description}</div>
+                        )}
                       </button>
                     </li>
                   ))}
