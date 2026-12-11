@@ -1,5 +1,5 @@
 import { activeInvoices } from "./model"; // NUEVO
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
 import {
   Menu,
@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { navigation, slugify } from "./navigation";
+import { entryPath, searchEntries, type SearchEntry } from "./search-index"; // búsqueda global
 import { useEqsoft, useModules } from "./store"; // NUEVO: useModules
 import { isMenuLabelEnabled, isSlugEnabled } from "./modules"; // NUEVO
 import { canAccess, guardForLabel, guardForPath, initialsOf, ROLE_INFO, useAuth } from "./auth"; // NUEVO
@@ -41,6 +42,28 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const [expanded, setExpanded] = useState<string[]>([]);
   const [dialog, setDialog] = useState("");
   const [query, setQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [activeResult, setActiveResult] = useState(0);
+  const searchRef = useRef<HTMLDivElement>(null);
+  // Solo resultados a los que el usuario puede entrar y cuyo módulo está activo.
+  const results = searchEntries(query, 8, (e) => {
+    const p = entryPath(e);
+    return canAccess(user, guardForPath(p)) && (!e.slug || isSlugEnabled(modules.state, e.slug));
+  });
+  const openResult = (r: SearchEntry) => {
+    if (r.slug) navigate({ to: "/modulo/$slug", params: { slug: r.slug } });
+    else navigate({ to: r.to as "/" });
+    setQuery("");
+    setSearchOpen(false);
+    close();
+  };
+  useEffect(() => {
+    const onDown = (ev: MouseEvent) => {
+      if (searchRef.current && !searchRef.current.contains(ev.target as Node)) setSearchOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, []);
   const [firma, setFirma] = useState(false);
   const toggle = () => {
     if (window.innerWidth < 641) setMobile(!mobile);
@@ -207,31 +230,68 @@ export function AppLayout({ children }: { children: ReactNode }) {
             <span className="business-name">
               COMERCIAL DEMO <ChevronDown className="inline ml-2" size={12} />
             </span>
-            <form
-              className="topbar-search"
-              onSubmit={(e) => {
-                e.preventDefault();
-                navigate({ to: "/productos" });
-              }}
-            >
-              <Search size={15} />
-              <Input
-                aria-label="Buscar módulo"
-                placeholder="Buscar en EQSOFT…"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    const value = query.toLowerCase();
-                    if (value.includes("client")) navigate({ to: "/clientes" });
-                    else if (value.includes("venta") || value.includes("factur"))
-                      navigate({ to: "/ventas" });
-                    else navigate({ to: "/productos" });
-                  }
+            <div className="relative" ref={searchRef}>
+              <form
+                className="topbar-search"
+                role="search"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const r = results[activeResult] ?? results[0];
+                  if (r) openResult(r);
                 }}
-              />
-            </form>
+              >
+                <Search size={15} />
+                <Input
+                  aria-label="Buscar módulo"
+                  placeholder="Buscar en EQSOFT…"
+                  autoComplete="off"
+                  value={query}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
+                    setActiveResult(0);
+                    setSearchOpen(true);
+                  }}
+                  onFocus={() => setSearchOpen(true)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") {
+                      setQuery("");
+                      setSearchOpen(false);
+                    } else if (e.key === "ArrowDown" && results.length) {
+                      e.preventDefault();
+                      setActiveResult((i) => (i + 1) % results.length);
+                    } else if (e.key === "ArrowUp" && results.length) {
+                      e.preventDefault();
+                      setActiveResult((i) => (i - 1 + results.length) % results.length);
+                    }
+                  }}
+                />
+              </form>
+              {searchOpen && query.trim() && (
+                <ul
+                  role="listbox"
+                  className="absolute left-0 top-full z-50 mt-1 max-h-80 w-[min(24rem,90vw)] overflow-auto rounded-md border bg-background text-foreground shadow-lg"
+                >
+                  {results.length === 0 && (
+                    <li className="px-3 py-2 text-sm text-muted-foreground">Sin resultados</li>
+                  )}
+                  {results.map((r, i) => (
+                    <li key={r.label + entryPath(r)} role="option" aria-selected={i === activeResult}>
+                      <button
+                        type="button"
+                        className={`w-full px-3 py-2 text-left hover:bg-accent ${i === activeResult ? "bg-accent" : ""}`}
+                        onMouseEnter={() => setActiveResult(i)}
+                        onClick={() => openResult(r)}
+                      >
+                        <div className="text-sm font-medium">{r.label}</div>
+                        {r.description && (
+                          <div className="text-xs text-muted-foreground line-clamp-2">{r.description}</div>
+                        )}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </div>
           <div className="topbar-right">
             <Button
