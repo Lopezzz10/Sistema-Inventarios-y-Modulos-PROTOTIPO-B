@@ -1,0 +1,87 @@
+// NUEVO ARCHIVO (auditoría): prueba de punta a punta de la bitácora conectada a los proveedores reales.
+import { render, act } from "@testing-library/react";
+import { describe, it, expect, beforeEach } from "vitest";
+import { AuthProvider, useAuth } from "./auth";
+import { AuditProvider, useAudit } from "./audit-store";
+import { verifyAuditChain, type AuditEntry } from "./audit-log";
+
+let audit: ReturnType<typeof useAudit> | null = null;
+let auth: ReturnType<typeof useAuth> | null = null;
+
+function Probe() {
+  audit = useAudit();
+  auth = useAuth();
+  return null;
+}
+
+const KEY = "eqsoft-audit-v1";
+const pause = (ms = 40) => new Promise((r) => setTimeout(r, ms));
+const stored = () => JSON.parse(localStorage.getItem(KEY) ?? "[]") as AuditEntry[];
+
+// Espera fuera de act(): las escrituras son asíncronas (hash) y React debe procesarlas.
+async function until(n: number) {
+  for (let i = 0; i < 150 && stored().length < n; i++) await pause();
+}
+
+function mount() {
+  return render(
+    <AuthProvider>
+      <AuditProvider>
+        <Probe />
+      </AuditProvider>
+    </AuthProvider>,
+  );
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  audit = null;
+  auth = null;
+});
+
+describe("Bitácora conectada a la app", () => {
+  it("registra inicio, acciones y cierre de sesión con cadena íntegra", async () => {
+    mount();
+    await pause(80); // hidratación
+
+    let error: string | null = "pendiente";
+    await act(async () => {
+      error = await auth!.login("admin", "admin123", "staff");
+    });
+    expect(error).toBeNull();
+    await until(1);
+
+    act(() => {
+      audit!.record({ area: "Productos", action: "crear", target: "Arroz" });
+      audit!.record({ area: "Productos", action: "editar", target: "Arroz" });
+    });
+    await until(3);
+
+    act(() => auth!.logout());
+    await until(4);
+
+    const log = stored();
+    expect(log.map((e) => e.action)).toEqual(["iniciar_sesion", "crear", "editar", "cerrar_sesion"]);
+    expect(log[0]!.actorName).toBe("Andrea Molina");
+    expect(log[3]!.actorName).toBe("Andrea Molina");
+    expect(await verifyAuditChain(log)).toEqual({ ok: true, length: 4 });
+  });
+
+  it("no registra un inicio de sesión al restaurar una sesión existente", async () => {
+    localStorage.setItem("eqsoft-session-v1", JSON.stringify("u-admin"));
+    mount();
+    await pause(120);
+    expect(stored()).toEqual([]);
+  });
+
+  it("sin proveedor, record no hace nada y no falla", () => {
+    function Lonely() {
+      audit = useAudit();
+      return null;
+    }
+    render(<Lonely />);
+    expect(audit).not.toBeNull();
+    expect(() => audit!.record({ area: "x", action: "crear", target: "y" })).not.toThrow();
+    expect(audit!.ready).toBe(false);
+  });
+});

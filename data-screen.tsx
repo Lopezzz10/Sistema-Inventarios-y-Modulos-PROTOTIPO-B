@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/compone
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { PageHeader } from "./page";
 import { isReadOnlyUser, useCurrentUser } from "./auth"; // NUEVO (auditoría)
+import { useAudit } from "./audit-store"; // NUEVO (auditoría)
 
 export type Tone = "green" | "red" | "blue" | "celeste" | "orange" | "purple" | "gray" | "dark";
 export type RowAction = "edit" | "delete" | "view" | "approve" | "reject";
@@ -67,6 +68,7 @@ export const later = (what: string) => toast.success(`${what} (simulado)`);
 export function DataScreen({ storageKey, config }: { storageKey: string; config: DataScreenConfig }) {
   const c = config;
   const readOnly = isReadOnlyUser(useCurrentUser()); // NUEVO (auditoría): el auditor solo consulta
+  const audit = useAudit(); // NUEVO (auditoría)
   const initial = useMemo(
     () =>
       c.rows.map((r, i) => {
@@ -113,6 +115,13 @@ export function DataScreen({ storageKey, config }: { storageKey: string; config:
     }
     update((prev) => (editing ? prev.map((r) => (r.__id === editing.__id ? row : r)) : [...prev, row]));
     setFormOpen(false);
+    audit.record({
+      area: c.title,
+      action: editing ? "editar" : "crear",
+      target: row[c.columns[0] ?? ""] ?? "",
+      detail: auditSummary(row, c.columns),
+      sucursal: row["Sucursal"] || null,
+    });
     toast.success(editing ? "Registro actualizado" : "Registro añadido");
   };
   const act = (a: RowAction, r: Row) => {
@@ -122,11 +131,24 @@ export function DataScreen({ storageKey, config }: { storageKey: string; config:
       setFormOpen(true);
     } else if (a === "delete") {
       update((prev) => prev.filter((x) => x.__id !== r.__id));
+      audit.record({
+        area: c.title,
+        action: "eliminar",
+        target: r[c.columns[0] ?? ""] ?? "",
+        sucursal: r["Sucursal"] || null,
+      });
       toast.success("Registro eliminado");
     } else if (a === "view") setViewing(r);
     else {
       const state = a === "approve" ? "Aprobado" : "Rechazado";
       update((prev) => prev.map((x) => (x.__id === r.__id ? { ...x, Estado: state } : x)));
+      audit.record({
+        area: c.title,
+        action: a === "approve" ? "aprobar" : "rechazar",
+        target: r[c.columns[0] ?? ""] ?? "",
+        detail: `Estado: ${state}`,
+        sucursal: r["Sucursal"] || null,
+      });
       toast.success(`Comprobante ${state.toLowerCase()}`);
     }
   };
@@ -319,4 +341,9 @@ export function DataScreen({ storageKey, config }: { storageKey: string; config:
       </Dialog>
     </>
   );
+}
+
+// NUEVO (auditoría): resumen corto de un registro para la bitácora.
+function auditSummary(row: Row, columns: string[]): string {
+  return columns.slice(1).map((col) => row[col]).filter(Boolean).join(" · ").slice(0, 200);
 }

@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { PageHeader } from "./page";
 import { ToneButton, type Tone } from "./data-screen";
+import { useAudit } from "./audit-store"; // NUEVO (auditoría)
 import {
   AREAS,
   EMPRESAS,
@@ -167,6 +168,7 @@ function UserForm({
 
 export function UsersScreen() {
   const { users, user: me, saveUser, removeUser } = useAuth();
+  const audit = useAudit(); // NUEVO (auditoría)
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<AppUser | null>(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -187,6 +189,14 @@ export function UsersScreen() {
   const save = async (input: UserInput) => {
     const error = await saveUser(input, editing?.id); // NUEVO: asíncrono
     if (error) return error;
+    audit.record({
+      area: "Usuarios",
+      action: "cambiar_permisos",
+      target: input.username,
+      detail: `${editing ? "Cuenta actualizada" : "Cuenta creada"} · ${ROLE_INFO[input.role].label}${
+        input.role === "auditor" ? ` · empresas: ${nombresDeEmpresas(input.empresaIds)}` : ""
+      }`,
+    });
     setFormOpen(false);
     toast.success(editing ? "Usuario actualizado" : "Usuario añadido");
     return null;
@@ -194,7 +204,10 @@ export function UsersScreen() {
   const remove = async (u: AppUser) => {
     const error = await removeUser(u.id); // NUEVO: asíncrono
     if (error) toast.error(error);
-    else toast.success("Usuario eliminado");
+    else {
+      audit.record({ area: "Usuarios", action: "cambiar_permisos", target: u.username, detail: "Cuenta eliminada" });
+      toast.success("Usuario eliminado");
+    }
   };
 
   return (

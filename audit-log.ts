@@ -141,11 +141,11 @@ export function visibleAuditEntries(viewer: AuditViewer | null, entries: readonl
 /* ------------------------------------------------------------------ */
 
 export type AuditFilter = {
-  empresaId?: string;
-  sucursal?: string;
-  action?: AuditAction;
-  from?: string; // YYYY-MM-DD, inclusive
-  to?: string; // YYYY-MM-DD, inclusive
+  empresaId?: string | undefined;
+  sucursal?: string | undefined;
+  action?: AuditAction | undefined;
+  from?: string | undefined; // YYYY-MM-DD, inclusive
+  to?: string | undefined; // YYYY-MM-DD, inclusive
 };
 
 export function filterAuditEntries(entries: readonly AuditEntry[], f: AuditFilter): AuditEntry[] {
