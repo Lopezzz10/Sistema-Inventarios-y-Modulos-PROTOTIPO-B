@@ -4,6 +4,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { AuthProvider, useAuth } from "./auth";
 import { AuditProvider, useAudit } from "./audit-store";
 import { verifyAuditChain, type AuditEntry } from "./audit-log";
+import { DEMO_AUDIT_ENTRIES } from "./audit-demo";
 
 let audit: ReturnType<typeof useAudit> | null = null;
 let auth: ReturnType<typeof useAuth> | null = null;
@@ -49,29 +50,30 @@ describe("Bitácora conectada a la app", () => {
       error = await auth!.login("admin", "admin123", "staff");
     });
     expect(error).toBeNull();
-    await until(1);
+    await until(DEMO_AUDIT_ENTRIES.length + 1);
 
     act(() => {
       audit!.record({ area: "Productos", action: "crear", target: "Arroz" });
       audit!.record({ area: "Productos", action: "editar", target: "Arroz" });
     });
-    await until(3);
+    await until(DEMO_AUDIT_ENTRIES.length + 3);
 
     act(() => auth!.logout());
-    await until(4);
+    await until(DEMO_AUDIT_ENTRIES.length + 4);
 
     const log = stored();
-    expect(log.map((e) => e.action)).toEqual(["iniciar_sesion", "crear", "editar", "cerrar_sesion"]);
-    expect(log[0]!.actorName).toBe("Andrea Molina");
-    expect(log[3]!.actorName).toBe("Andrea Molina");
-    expect(await verifyAuditChain(log)).toEqual({ ok: true, length: 4 });
+    const nuevos = log.slice(DEMO_AUDIT_ENTRIES.length);
+    expect(nuevos.map((e) => e.action)).toEqual(["iniciar_sesion", "crear", "editar", "cerrar_sesion"]);
+    expect(nuevos[0]!.actorName).toBe("Andrea Molina");
+    expect(nuevos[3]!.actorName).toBe("Andrea Molina");
+    expect(await verifyAuditChain(log)).toEqual({ ok: true, length: DEMO_AUDIT_ENTRIES.length + 4 });
   });
 
   it("no registra un inicio de sesión al restaurar una sesión existente", async () => {
     localStorage.setItem("eqsoft-session-v1", JSON.stringify("u-admin"));
     mount();
     await pause(120);
-    expect(stored()).toEqual([]);
+    expect(stored().slice(DEMO_AUDIT_ENTRIES.length)).toEqual([]);
   });
 
   it("sin proveedor, record no hace nada y no falla", () => {

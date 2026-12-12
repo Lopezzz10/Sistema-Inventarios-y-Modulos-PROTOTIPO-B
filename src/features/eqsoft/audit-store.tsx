@@ -4,6 +4,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { EMPRESAS, useAuth, type AppUser } from "./auth";
+import { DEMO_AUDIT_ENTRIES } from "./audit-demo"; // NUEVO (datos de ejemplo)
 import {
   appendAuditEntry,
   verifyAuditChain,
@@ -58,9 +59,15 @@ export function AuditProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (ready && !hydrated.current) {
       hydrated.current = true;
-      logRef.current = entries;
+      // La bitácora solo crece, así que vacía significa que nunca se usó: se cargan los ejemplos una vez.
+      if (entries.length) {
+        logRef.current = entries;
+      } else {
+        logRef.current = DEMO_AUDIT_ENTRIES;
+        update(DEMO_AUDIT_ENTRIES);
+      }
     }
-  }, [ready, entries]);
+  }, [ready, entries, update]);
 
   useEffect(() => {
     let alive = true;

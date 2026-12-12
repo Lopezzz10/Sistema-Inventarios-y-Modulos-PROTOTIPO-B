@@ -23,7 +23,10 @@ export const AREAS = [
 ] as const;
 
 // NUEVO (auditoría): empresas registradas. Para agregar un negocio, añade una entrada aquí.
-export const EMPRESAS: { id: string; nombre: string }[] = [{ id: "comercial-demo", nombre: "COMERCIAL DEMO" }];
+export const EMPRESAS: { id: string; nombre: string }[] = [
+  { id: "comercial-demo", nombre: "COMERCIAL DEMO" },
+  { id: "ferreteria-demo", nombre: "FERRETERÍA DEMO" }, // NUEVO: segundo negocio de ejemplo
+];
 
 export function nombresDeEmpresas(ids: readonly string[] = []): string {
   if (!ids.length) return "Ninguna";
