@@ -323,28 +323,51 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const seedAuditor = SEED_USERS.find((u) => u.role === "auditor")!;
   const needsAuditorSeed = auditorSeedStore.ready && !auditorSeedStore.value;
   const setAuditorSeeded = auditorSeedStore.update;
+  // NUEVO (auditoría): la cuenta de mesero de navegadores antiguos no tenía empresas; se le asigna la de cabecera una vez.
+  const meseroScopeStore = useLocalStorage<boolean>("eqsoft-seed-mesero-scope-v1", false);
+  const needsMeseroScope = meseroScopeStore.ready && !meseroScopeStore.value;
+  const setMeseroScoped = meseroScopeStore.update;
   useEffect(() => {
-    if (!usersStore.ready || !auditorSeedStore.ready) return;
+    if (!usersStore.ready || !auditorSeedStore.ready || !meseroScopeStore.ready) return;
     const needsMesero = !hasMesero;
     const needsAuditor = needsAuditorSeed && !savedUsers.some((u) => u.role === "auditor");
     const needsHash = savedUsers.some((u) => u.password !== undefined);
-    if (!needsMesero && !needsAuditor && !needsHash) {
+    if (!needsMesero && !needsAuditor && !needsHash && !needsMeseroScope) {
       if (needsAuditorSeed) setAuditorSeeded(true);
       return;
     }
     let cancelled = false;
     void (async () => {
-      const base = await migratePlaintextUsers(savedUsers);
+      const current = await migratePlaintextUsers(savedUsers);
+      const base = needsMeseroScope
+        ? current.map((u) =>
+            u.id === "u-mesero" && u.role === "mesero" && !u.empresaIds?.length ? { ...u, empresaIds: [EMPRESAS[0]!.id] } : u,
+          )
+        : current;
       const extra = [...(needsMesero ? [seedMesero] : []), ...(needsAuditor ? [seedAuditor] : [])];
       const seeded = await migratePlaintextUsers(extra);
       if (cancelled) return;
       setUsers([...base, ...seeded]);
       if (needsAuditorSeed) setAuditorSeeded(true);
+      if (needsMeseroScope) setMeseroScoped(true);
     })();
     return () => {
       cancelled = true;
     };
-  }, [usersStore.ready, auditorSeedStore.ready, needsAuditorSeed, hasMesero, savedUsers, setUsers, seedMesero, seedAuditor, setAuditorSeeded]);
+  }, [
+    usersStore.ready,
+    auditorSeedStore.ready,
+    meseroScopeStore.ready,
+    needsAuditorSeed,
+    needsMeseroScope,
+    hasMesero,
+    savedUsers,
+    setUsers,
+    seedMesero,
+    seedAuditor,
+    setAuditorSeeded,
+    setMeseroScoped,
+  ]);
   const setSession = sessionStore.update;
   const ready = usersStore.ready && sessionStore.ready;
 

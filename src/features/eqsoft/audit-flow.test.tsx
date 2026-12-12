@@ -115,4 +115,20 @@ describe("Bitácora conectada a la app", () => {
     const roles = (JSON.parse(localStorage.getItem("eqsoft-users-v1") ?? "[]") as { role: string }[]).map((u) => u.role);
     expect(roles).not.toContain("auditor");
   });
+
+  it("el mesero de un navegador antiguo recibe la empresa de cabecera, sin pisar una asignación del administrador", async () => {
+    localStorage.setItem(
+      "eqsoft-users-v1",
+      JSON.stringify([
+        { id: "u-admin", username: "admin", password: "admin123", name: "Andrea", role: "administrador", areas: [], active: true },
+        { id: "u-mesero", username: "mesero", password: "mesero123", name: "Pedro", role: "mesero", areas: [], active: true },
+        { id: "u-mesero2", username: "mesero2", password: "mesero456", name: "Ana", role: "mesero", areas: [], active: true, empresaIds: ["ferreteria-demo"] },
+      ]),
+    );
+    mount();
+    for (let i = 0; i < 100 && localStorage.getItem("eqsoft-seed-mesero-scope-v1") !== "true"; i++) await pause(100);
+    const users = JSON.parse(localStorage.getItem("eqsoft-users-v1") ?? "[]") as { id: string; empresaIds?: string[] }[];
+    expect(users.find((u) => u.id === "u-mesero")?.empresaIds).toEqual(["comercial-demo"]);
+    expect(users.find((u) => u.id === "u-mesero2")?.empresaIds).toEqual(["ferreteria-demo"]);
+  });
 });
