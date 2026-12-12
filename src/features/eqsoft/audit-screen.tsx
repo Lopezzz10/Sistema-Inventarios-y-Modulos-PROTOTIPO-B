@@ -1,9 +1,11 @@
 // NUEVO ARCHIVO (auditoría): pantalla de Auditorías conectada a la bitácora real.
-import { useMemo, useState } from "react";
-import { Download, Inbox, Search, ShieldAlert, ShieldCheck } from "lucide-react";
+import { useMemo, useState, type FormEvent } from "react";
+import { Download, Inbox, Plus, Search, ShieldAlert, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { PageHeader } from "./page";
 import { EMPRESAS, canAccess, nombresDeEmpresas, useAuth } from "./auth";
 import {
@@ -29,6 +31,7 @@ const ACTION_LABEL: Record<AuditAction, string> = {
   cerrar_sesion: "Cierre de sesión",
   cambiar_permisos: "Cambio de permisos",
   consultar: "Consulta / exportación",
+  auditoria: "Auditoría manual",
 };
 
 const MAX_ROWS = 200;
@@ -58,6 +61,8 @@ export function AuditScreen() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [query, setQuery] = useState("");
+  const [formOpen, setFormOpen] = useState(false);
+  const isAdmin = user?.role === "administrador";
 
   const viewer = useMemo(
     () => (user ? { role: user.role, active: user.active, canAudit: canAccess(user, "auditoria"), empresaIds: user.empresaIds } : null),
@@ -87,6 +92,24 @@ export function AuditScreen() {
 
   const shown = filtered.slice(0, MAX_ROWS);
 
+  // NUEVO (auditoría): nota manual; queda en la bitácora con cadena de hash y no se puede editar.
+  const submitManual = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    const area = String(form.get("area") ?? "").trim();
+    const target = String(form.get("target") ?? "").trim();
+    const hallazgo = String(form.get("hallazgo") ?? "").trim();
+    const sucursal = String(form.get("sucursal") ?? "").trim();
+    const empresaId = String(form.get("empresa") ?? EMPRESA_ACTUAL);
+    if (!area || !target || !hallazgo) {
+      toast.error("Completa área, objetivo y hallazgo.");
+      return;
+    }
+    audit.record({ area, action: "auditoria", target, detail: hallazgo, sucursal: sucursal || null, empresaId });
+    setFormOpen(false);
+    toast.success("Auditoría registrada");
+  };
+
   const exportCsv = () => {
     const day = new Date().toISOString().slice(0, 10);
     downloadFile(`auditoria-${day}.csv`, toAuditCsv(filtered));
@@ -105,9 +128,16 @@ export function AuditScreen() {
         title="Auditorías"
         subtitle="Bitácora de sesiones, datos y permisos. Se guarda en este navegador."
         actions={
-          <Button className="tone-dark border-0" onClick={exportCsv} disabled={!filtered.length}>
-            <Download /> Exportar CSV
-          </Button>
+          <>
+            {isAdmin && (
+              <Button className="tone-green border-0" onClick={() => setFormOpen(true)}>
+                <Plus /> Registrar auditoría
+              </Button>
+            )}
+            <Button className="tone-dark border-0" onClick={exportCsv} disabled={!filtered.length}>
+              <Download /> Exportar CSV
+            </Button>
+          </>
         }
       />
       <IntegrityBanner chain={audit.chain} />
@@ -212,6 +242,50 @@ export function AuditScreen() {
           </span>
         </div>
       </section>
+      {isAdmin && (
+        <Dialog open={formOpen} onOpenChange={setFormOpen}>
+          <DialogContent>
+            <DialogTitle>Registrar auditoría</DialogTitle>
+            <DialogDescription>Queda en la bitácora y no se puede editar después.</DialogDescription>
+            <form onSubmit={submitManual} className="space-y-3">
+              <div className="form-grid">
+                <label>
+                  Empresa
+                  <select name="empresa" className="native-select" defaultValue={EMPRESA_ACTUAL}>
+                    {EMPRESAS.map((e) => (
+                      <option key={e.id} value={e.id}>
+                        {e.nombre}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Sucursal
+                  <Input name="sucursal" maxLength={60} placeholder="Opcional, p. ej. Matriz" />
+                </label>
+                <label>
+                  Área
+                  <Input name="area" maxLength={80} placeholder="p. ej. Caja" required />
+                </label>
+                <label>
+                  Objetivo
+                  <Input name="target" maxLength={120} placeholder="p. ej. Cierre del 10/12" required />
+                </label>
+              </div>
+              <label className="block">
+                Hallazgo
+                <Textarea name="hallazgo" rows={4} maxLength={400} required />
+              </label>
+              <div className="form-actions">
+                <Button variant="outline" type="button" onClick={() => setFormOpen(false)}>
+                  Cancelar
+                </Button>
+                <Button type="submit">Guardar</Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
+      )}
     </>
   );
 }

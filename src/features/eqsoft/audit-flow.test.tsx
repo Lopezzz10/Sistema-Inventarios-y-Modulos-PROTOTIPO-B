@@ -3,7 +3,7 @@ import { render, act } from "@testing-library/react";
 import { describe, it, expect, beforeEach } from "vitest";
 import { AuthProvider, useAuth } from "./auth";
 import { AuditProvider, useAudit } from "./audit-store";
-import { verifyAuditChain, type AuditEntry } from "./audit-log";
+import { verifyAuditChain, visibleAuditEntries, type AuditEntry } from "./audit-log";
 import { DEMO_AUDIT_ENTRIES } from "./audit-demo";
 
 let audit: ReturnType<typeof useAudit> | null = null;
@@ -130,5 +130,30 @@ describe("Bitácora conectada a la app", () => {
     const users = JSON.parse(localStorage.getItem("eqsoft-users-v1") ?? "[]") as { id: string; empresaIds?: string[] }[];
     expect(users.find((u) => u.id === "u-mesero")?.empresaIds).toEqual(["comercial-demo"]);
     expect(users.find((u) => u.id === "u-mesero2")?.empresaIds).toEqual(["ferreteria-demo"]);
+  });
+
+  it("una nota manual de auditoría se guarda con cadena válida y la ve el mesero asignado", async () => {
+    mount();
+    await pause(80);
+    let error: string | null = "pendiente";
+    await act(async () => {
+      error = await auth!.login("admin", "admin123", "staff");
+    });
+    expect(error).toBeNull();
+    // Espera el registro del inicio de sesión para que la nota quede al final de la bitácora.
+    for (let i = 0; i < 150 && stored().length < DEMO_AUDIT_ENTRIES.length + 1; i++) await pause();
+    act(() => {
+      audit!.record({ area: "Caja", action: "auditoria", target: "Cierre del 10/12", detail: "Faltante de USD 2.00" });
+    });
+    for (let i = 0; i < 150 && stored().length < DEMO_AUDIT_ENTRIES.length + 2; i++) await pause();
+    const log = stored();
+    const nota = log[log.length - 1]!;
+    expect(nota.action).toBe("auditoria");
+    expect(nota.detail).toBe("Faltante de USD 2.00");
+    expect(nota.actorName).toBe("Andrea Molina");
+    expect(await verifyAuditChain(log)).toEqual({ ok: true, length: log.length });
+
+    const mesero = { role: "mesero" as const, active: true, canAudit: true, empresaIds: ["comercial-demo"] };
+    expect(visibleAuditEntries(mesero, log)).toContainEqual(nota);
   });
 });

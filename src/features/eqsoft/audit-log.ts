@@ -16,6 +16,7 @@ export const AUDIT_ACTIONS = [
   "cerrar_sesion",
   "cambiar_permisos",
   "consultar",
+  "auditoria", // NUEVO: nota manual de auditoría
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
