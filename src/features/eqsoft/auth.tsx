@@ -61,8 +61,8 @@ export const ROLE_INFO: Record<Role, { label: string; description: string; areas
   },
   mesero: {
     label: "Mesero",
-    description: "Mesas, pedidos y cocina. Ingresa por el acceso de Meseros.",
-    areas: ["restaurante"],
+    description: "Mesas, pedidos y cocina. Puede consultar la auditoría de sus empresas. Ingresa por el acceso de Meseros.",
+    areas: ["restaurante", "auditoria"], // MODIFICADO (auditoría)
   }, // NUEVO
   auditor: {
     // NUEVO (auditoría)
@@ -114,7 +114,7 @@ export const SEED_USERS: AppUser[] = [
   { id: "u-admin", username: "admin", password: "admin123", name: "Andrea Molina", role: "administrador", areas: [], active: true },
   { id: "u-cajero", username: "cajero", password: "cajero123", name: "Luis Vera", role: "vendedor", areas: [], active: true },
   { id: "u-inventario", username: "inventario", password: "inventario123", name: "Carlos Mendoza", role: "inventario", areas: [], active: true },
-  { id: "u-mesero", username: "mesero", password: "mesero123", name: "Pedro Ortiz", role: "mesero", areas: [], active: true }, // NUEVO
+  { id: "u-mesero", username: "mesero", password: "mesero123", name: "Pedro Ortiz", role: "mesero", areas: [], active: true, empresaIds: ["comercial-demo"] }, // NUEVO
   // NUEVO (auditoría): cuenta de auditor externo, ligada a la empresa demo.
   { id: "u-auditor", username: "auditor", password: "auditor123", name: "Auditor externo", role: "auditor", areas: [], active: true, empresaIds: ["comercial-demo"] },
 ];
@@ -146,6 +146,13 @@ export function describePermissions(user: AppUser): string {
   if (user.role === "administrador") return "Control total del sistema";
   const labels = permissionsOf(user).map((key) => AREAS.find((a) => a.key === key)?.label ?? key);
   return labels.length ? labels.join(", ") : "Sin módulos asignados";
+}
+
+// NUEVO (auditoría): indica si un rol (o un personalizado con sus áreas) incluye la auditoría.
+export function grantsAuditArea(role: Role, areas: readonly Area[]): boolean {
+  if (role === "personalizado") return areas.includes("auditoria");
+  const preset = ROLE_INFO[role].areas;
+  return preset === "all" || preset.includes("auditoria");
 }
 
 // Cada entrada del menú principal pertenece a un área. Lo no listado queda solo para administradores.
@@ -307,21 +314,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const sessionId = sessionStore.value;
   const setUsers = usersStore.update;
   // NUEVO: el hook guarda el valor inicial al hidratar, así que las contraseñas en texto plano se convierten a hash aquí.
+  // NUEVO (auditoría): la cuenta de auditor se agrega una sola vez a navegadores antiguos.
+  // La marca evita que reaparezca si el administrador la elimina.
+  const auditorSeedStore = useLocalStorage<boolean>("eqsoft-seed-auditor-v1", false);
+  const seedAuditor = SEED_USERS.find((u) => u.role === "auditor")!;
+  const needsAuditorSeed = auditorSeedStore.ready && !auditorSeedStore.value;
+  const setAuditorSeeded = auditorSeedStore.update;
   useEffect(() => {
-    if (!usersStore.ready) return;
+    if (!usersStore.ready || !auditorSeedStore.ready) return;
     const needsMesero = !hasMesero;
+    const needsAuditor = needsAuditorSeed && !savedUsers.some((u) => u.role === "auditor");
     const needsHash = savedUsers.some((u) => u.password !== undefined);
-    if (!needsMesero && !needsHash) return;
+    if (!needsMesero && !needsAuditor && !needsHash) {
+      if (needsAuditorSeed) setAuditorSeeded(true);
+      return;
+    }
     let cancelled = false;
     void (async () => {
       const base = await migratePlaintextUsers(savedUsers);
-      const seeded = needsMesero ? await migratePlaintextUsers([seedMesero]) : [];
-      if (!cancelled) setUsers([...base, ...seeded]);
+      const extra = [...(needsMesero ? [seedMesero] : []), ...(needsAuditor ? [seedAuditor] : [])];
+      const seeded = await migratePlaintextUsers(extra);
+      if (cancelled) return;
+      setUsers([...base, ...seeded]);
+      if (needsAuditorSeed) setAuditorSeeded(true);
     })();
     return () => {
       cancelled = true;
     };
-  }, [usersStore.ready, hasMesero, savedUsers, setUsers, seedMesero]);
+  }, [usersStore.ready, auditorSeedStore.ready, needsAuditorSeed, hasMesero, savedUsers, setUsers, seedMesero, seedAuditor, setAuditorSeeded]);
   const setSession = sessionStore.update;
   const ready = usersStore.ready && sessionStore.ready;
 
@@ -364,7 +384,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         areas: input.role === "personalizado" ? input.areas : [],
         active: input.active,
         // NUEVO (auditoría): solo los auditores conservan la lista de empresas.
-        ...(input.role === "auditor" ? { empresaIds: input.empresaIds ?? [] } : {}),
+        ...(grantsAuditArea(input.role, input.areas) ? { empresaIds: input.empresaIds ?? [] } : {}),
         ...(passwordHash ? { passwordHash } : {}),
       };
       // NUEVO: cualquier cuenta en texto plano se convierte antes de guardar la lista.

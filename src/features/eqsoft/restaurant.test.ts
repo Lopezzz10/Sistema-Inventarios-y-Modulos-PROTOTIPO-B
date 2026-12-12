@@ -102,8 +102,8 @@ describe("Acceso independiente y permisos por rol", () => {
     expect("error" in (await findLogin(SEED_USERS, "cajero", "cajero123", "mesero"))).toBe(true);
   });
 
-  it("el mesero solo ve el restaurante; el cajero también cobra; el admin lo ve todo", () => {
-    expect(permissionsOf(mesero)).toEqual(["restaurante"]);
+  it("el mesero ve el restaurante y la auditoría; el cajero también cobra; el admin lo ve todo", () => {
+    expect(permissionsOf(mesero)).toEqual(["restaurante", "auditoria"]);
     expect(canAccess(mesero, "restaurante")).toBe(true);
     expect(canAccess(mesero, "ventas")).toBe(false);
     expect(canAccess(mesero, guardForPath("/modulo/restaurante-cobrar"))).toBe(false);

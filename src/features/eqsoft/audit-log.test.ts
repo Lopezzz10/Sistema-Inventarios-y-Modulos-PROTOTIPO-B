@@ -78,10 +78,12 @@ describe("Bitácora encadenada", () => {
 });
 
 describe("Acceso por empresa", () => {
-  const admin = { role: "administrador" as const, active: true };
-  const auditorDemo = { role: "auditor" as const, active: true, empresaIds: ["comercial-demo"] };
-  const auditorSinEmpresas = { role: "auditor" as const, active: true, empresaIds: [] };
-  const vendedor = { role: "vendedor" as const, active: true };
+  const admin = { role: "administrador" as const, active: true, canAudit: true };
+  const auditorDemo = { role: "auditor" as const, active: true, canAudit: true, empresaIds: ["comercial-demo"] };
+  const auditorSinEmpresas = { role: "auditor" as const, active: true, canAudit: true, empresaIds: [] };
+  const vendedor = { role: "vendedor" as const, active: true, canAudit: false };
+  const mesero = { role: "mesero" as const, active: true, canAudit: true, empresaIds: ["comercial-demo"] };
+  const meseroSinArea = { role: "mesero" as const, active: true, canAudit: false, empresaIds: ["comercial-demo"] };
 
   it("el administrador consulta todas las empresas", () => {
     expect(canReadAudit(admin, "comercial-demo")).toBe(true);
@@ -102,6 +104,12 @@ describe("Acceso por empresa", () => {
     expect(canReadAudit({ ...auditorDemo, active: false }, "comercial-demo")).toBe(false);
     expect(canReadAudit({ ...admin, active: false }, "comercial-demo")).toBe(false);
     expect(canReadAudit(null, "comercial-demo")).toBe(false);
+  });
+
+  it("el mesero con área de auditoría consulta solo sus empresas; sin el área, nada", () => {
+    expect(canReadAudit(mesero, "comercial-demo")).toBe(true);
+    expect(canReadAudit(mesero, "otro-negocio")).toBe(false);
+    expect(canReadAudit(meseroSinArea, "comercial-demo")).toBe(false);
   });
 
   it("visibleAuditEntries oculta los registros de otras empresas", async () => {

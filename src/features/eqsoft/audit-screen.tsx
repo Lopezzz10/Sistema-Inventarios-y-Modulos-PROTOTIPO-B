@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "./page";
-import { EMPRESAS, nombresDeEmpresas, useAuth } from "./auth";
+import { EMPRESAS, canAccess, nombresDeEmpresas, useAuth } from "./auth";
 import {
   AUDIT_ACTIONS,
   canReadAudit,
@@ -59,8 +59,12 @@ export function AuditScreen() {
   const [to, setTo] = useState("");
   const [query, setQuery] = useState("");
 
-  const viewable = useMemo(() => visibleAuditEntries(user, audit.entries), [user, audit.entries]);
-  const empresas = EMPRESAS.filter((e) => canReadAudit(user, e.id));
+  const viewer = useMemo(
+    () => (user ? { role: user.role, active: user.active, canAudit: canAccess(user, "auditoria"), empresaIds: user.empresaIds } : null),
+    [user],
+  );
+  const viewable = useMemo(() => visibleAuditEntries(viewer, audit.entries), [viewer, audit.entries]);
+  const empresas = EMPRESAS.filter((e) => canReadAudit(viewer, e.id));
   const sucursales = useMemo(
     () => [...new Set(viewable.map((e) => e.sucursal).filter((s): s is string => !!s))].sort(),
     [viewable],

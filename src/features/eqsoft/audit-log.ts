@@ -121,15 +121,15 @@ export async function verifyAuditChain(log: readonly AuditEntry[]): Promise<Chai
 /* Acceso por empresa                                                  */
 /* ------------------------------------------------------------------ */
 
-export type AuditViewer = { role: Role; active: boolean; empresaIds?: readonly string[] };
+export type AuditViewer = { role: Role; active: boolean; canAudit: boolean; empresaIds?: readonly string[] | undefined };
 
-// Administrador: todas las empresas. Auditor: solo las empresas asignadas.
-// Un auditor sin empresas asignadas no ve nada (predeterminado seguro).
+// Puede consultar quien tenga el área de auditoría (auditor, mesero o personalizado con ese permiso).
+// Administrador: todas las empresas. Los demás: solo las empresas asignadas.
+// Sin empresas asignadas no ve nada (predeterminado seguro).
 export function canReadAudit(viewer: AuditViewer | null, empresaId: string): boolean {
-  if (!viewer || !viewer.active) return false;
+  if (!viewer || !viewer.active || !viewer.canAudit) return false;
   if (viewer.role === "administrador") return true;
-  if (viewer.role === "auditor") return (viewer.empresaIds ?? []).includes(empresaId);
-  return false;
+  return (viewer.empresaIds ?? []).includes(empresaId);
 }
 
 export function visibleAuditEntries(viewer: AuditViewer | null, entries: readonly AuditEntry[]): AuditEntry[] {

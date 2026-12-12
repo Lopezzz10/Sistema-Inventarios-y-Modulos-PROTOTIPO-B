@@ -84,4 +84,33 @@ describe("Bitácora conectada a la app", () => {
     expect(() => audit!.record({ area: "x", action: "crear", target: "y" })).not.toThrow();
     expect(audit!.ready).toBe(false);
   });
+
+  it("un navegador antiguo recibe la cuenta de auditor y la de mesero una sola vez", async () => {
+    localStorage.setItem(
+      "eqsoft-users-v1",
+      JSON.stringify([{ id: "u-admin", username: "admin", password: "admin123", name: "Andrea", role: "administrador", areas: [], active: true }]),
+    );
+    mount();
+    // La migración calcula el hash de las contraseñas (PBKDF2), así que tarda más que una espera fija.
+    for (let i = 0; i < 100 && localStorage.getItem("eqsoft-seed-auditor-v1") !== "true"; i++) await pause(100);
+    const roles = (JSON.parse(localStorage.getItem("eqsoft-users-v1") ?? "[]") as { role: string }[]).map((u) => u.role);
+    expect(roles).toContain("auditor");
+    expect(roles).toContain("mesero");
+    expect(localStorage.getItem("eqsoft-seed-auditor-v1")).toBe("true");
+  });
+
+  it("si el administrador eliminó el auditor, no vuelve a aparecer", async () => {
+    localStorage.setItem("eqsoft-seed-auditor-v1", "true");
+    localStorage.setItem(
+      "eqsoft-users-v1",
+      JSON.stringify([
+        { id: "u-admin", username: "admin", password: "admin123", name: "Andrea", role: "administrador", areas: [], active: true },
+        { id: "u-mesero", username: "mesero", password: "mesero123", name: "Pedro", role: "mesero", areas: [], active: true },
+      ]),
+    );
+    mount();
+    await pause(150);
+    const roles = (JSON.parse(localStorage.getItem("eqsoft-users-v1") ?? "[]") as { role: string }[]).map((u) => u.role);
+    expect(roles).not.toContain("auditor");
+  });
 });

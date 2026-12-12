@@ -1,6 +1,6 @@
 // NUEVO ARCHIVO (auditoría): pruebas del rol auditor de solo lectura y de las empresas asignadas.
 import { describe, it, expect } from "vitest";
-import { SEED_USERS, canAccess, guardForLabel, isReadOnlyUser, nombresDeEmpresas, permissionsOf } from "./auth";
+import { SEED_USERS, canAccess, grantsAuditArea, guardForLabel, isReadOnlyUser, nombresDeEmpresas, permissionsOf } from "./auth";
 
 const auditor = SEED_USERS.find((u) => u.role === "auditor")!;
 const admin = SEED_USERS.find((u) => u.role === "administrador")!;
@@ -41,5 +41,26 @@ describe("Nombres de empresas", () => {
   it("traduce el id a nombre y conserva ids desconocidos", () => {
     expect(nombresDeEmpresas(["comercial-demo"])).toBe("COMERCIAL DEMO");
     expect(nombresDeEmpresas(["negocio-nuevo"])).toBe("negocio-nuevo");
+  });
+});
+
+describe("Área de auditoría para otros roles", () => {
+  const mesero = SEED_USERS.find((u) => u.role === "mesero")!;
+
+  it("el mesero y el auditor reciben auditoría; el vendedor no", () => {
+    expect(grantsAuditArea("mesero", [])).toBe(true);
+    expect(grantsAuditArea("auditor", [])).toBe(true);
+    expect(grantsAuditArea("vendedor", [])).toBe(false);
+  });
+
+  it("un personalizado la tiene solo si se le asigna el área", () => {
+    expect(grantsAuditArea("personalizado", ["auditoria"])).toBe(true);
+    expect(grantsAuditArea("personalizado", ["ventas"])).toBe(false);
+  });
+
+  it("el mesero puede abrir Auditorías y conserva el restaurante", () => {
+    expect(canAccess(mesero, guardForLabel("AUDITORIAS"))).toBe(true);
+    expect(canAccess(mesero, "restaurante")).toBe(true);
+    expect(canAccess(mesero, guardForLabel("Ventas"))).toBe(false);
   });
 });

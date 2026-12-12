@@ -15,6 +15,7 @@ import {
   nombresDeEmpresas,
   ROLE_ORDER,
   describePermissions,
+  grantsAuditArea,
   permissionsOf,
   useAuth,
   type Area,
@@ -136,7 +137,7 @@ function UserForm({
         </fieldset>
       )}
 
-      {role === "auditor" && (
+      {grantsAuditArea(role, areas) && (
         <fieldset className="grid gap-2">
           <legend className="mb-1 text-sm font-medium">Empresas que puede auditar</legend>
           {EMPRESAS.map((emp) => (
@@ -151,7 +152,7 @@ function UserForm({
             </label>
           ))}
           {!empresaIds.length && (
-            <p className="text-xs text-destructive">Sin empresas asignadas, este auditor no verá ningún registro.</p>
+            <p className="text-xs text-destructive">Sin empresas asignadas, esta cuenta no verá ningún registro de auditoría.</p>
           )}
         </fieldset>
       )}
@@ -194,7 +195,7 @@ export function UsersScreen() {
       action: "cambiar_permisos",
       target: input.username,
       detail: `${editing ? "Cuenta actualizada" : "Cuenta creada"} · ${ROLE_INFO[input.role].label}${
-        input.role === "auditor" ? ` · empresas: ${nombresDeEmpresas(input.empresaIds)}` : ""
+        grantsAuditArea(input.role, input.areas) ? ` · empresas: ${nombresDeEmpresas(input.empresaIds)}` : ""
       }`,
     });
     setFormOpen(false);
@@ -280,7 +281,7 @@ export function UsersScreen() {
                   <td>{ROLE_INFO[u.role].label}</td>
                   <td className="max-w-xs text-xs">
                     {describePermissions(u)}
-                    {u.role === "auditor" && <div>Empresas: {nombresDeEmpresas(u.empresaIds)}</div>}
+                    {grantsAuditArea(u.role, permissionsOf(u)) && <div>Empresas: {nombresDeEmpresas(u.empresaIds)}</div>}
                   </td>
                   <td>{u.active ? "Activo" : "Inactivo"}</td>
                 </tr>
