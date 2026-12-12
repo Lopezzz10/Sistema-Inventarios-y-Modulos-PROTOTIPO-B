@@ -64,7 +64,7 @@ export const ROLE_INFO: Record<Role, { label: string; description: string; areas
   },
   mesero: {
     label: "Mesero",
-    description: "Mesas, pedidos y cocina. Puede consultar la auditoría de sus empresas. Ingresa por el acceso de Meseros.",
+    description: "Mesas, pedidos y cocina. Puede consultar en la auditoría solo sus propias acciones. Ingresa por el acceso de Meseros.",
     areas: ["restaurante", "auditoria"], // MODIFICADO (auditoría)
   }, // NUEVO
   auditor: {

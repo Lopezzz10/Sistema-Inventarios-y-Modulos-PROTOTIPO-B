@@ -66,7 +66,10 @@ export function AuditScreen() {
   const isAdmin = user?.role === "administrador";
 
   const viewer = useMemo(
-    () => (user ? { role: user.role, active: user.active, canAudit: canAccess(user, "auditoria"), empresaIds: user.empresaIds } : null),
+    () =>
+      user
+        ? { role: user.role, active: user.active, canAudit: canAccess(user, "auditoria"), id: user.id, empresaIds: user.empresaIds }
+        : null,
     [user],
   );
   const viewable = useMemo(() => visibleAuditEntries(viewer, audit.entries), [viewer, audit.entries]);
