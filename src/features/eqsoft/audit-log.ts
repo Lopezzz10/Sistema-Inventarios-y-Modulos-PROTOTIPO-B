@@ -233,11 +233,11 @@ export function diffDataChanges(prev: Row, next: Row): DataChange[] {
   for (const { key, area } of AUDITED_COLLECTIONS) {
     const before = (Array.isArray(prev[key]) ? prev[key] : []) as Row[];
     const after = (Array.isArray(next[key]) ? next[key] : []) as Row[];
-    const beforeById = new Map(before.map((r) => [String(r.id), r]));
-    const afterIds = new Set(after.map((r) => String(r.id)));
+    const beforeById = new Map(before.map((r) => [String(r["id"]), r]));
+    const afterIds = new Set(after.map((r) => String(r["id"])));
 
     for (const item of after) {
-      const id = String(item.id);
+      const id = String(item["id"]);
       const old = beforeById.get(id);
       if (!old) {
         changes.push({ area, action: "crear", target: labelOf(item), detail: "Registro añadido" });
@@ -256,15 +256,15 @@ export function diffDataChanges(prev: Row, next: Row): DataChange[] {
     }
 
     for (const old of before) {
-      if (!afterIds.has(String(old.id))) {
+      if (!afterIds.has(String(old["id"]))) {
         changes.push({ area, action: "eliminar", target: labelOf(old), detail: "Registro eliminado" });
       }
     }
   }
 
   // Categorías de gastos: lista de textos.
-  const prevCats = Array.isArray(prev.expenseCategories) ? (prev.expenseCategories as string[]) : [];
-  const nextCats = Array.isArray(next.expenseCategories) ? (next.expenseCategories as string[]) : [];
+  const prevCats = Array.isArray(prev["expenseCategories"]) ? (prev["expenseCategories"] as string[]) : [];
+  const nextCats = Array.isArray(next["expenseCategories"]) ? (next["expenseCategories"] as string[]) : [];
   for (const c of nextCats.filter((c) => !prevCats.includes(c))) {
     changes.push({ area: "Gastos · Categorías", action: "crear", target: c, detail: "Categoría añadida" });
   }
