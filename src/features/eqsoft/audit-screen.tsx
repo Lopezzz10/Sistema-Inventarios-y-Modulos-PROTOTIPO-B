@@ -29,6 +29,7 @@ const ACTION_LABEL: Record<AuditAction, string> = {
   rechazar: "Rechazar",
   iniciar_sesion: "Inicio de sesión",
   cerrar_sesion: "Cierre de sesión",
+  intento_fallido: "Intento fallido de inicio de sesión",
   cambiar_permisos: "Cambio de permisos",
   consultar: "Consulta / exportación",
   auditoria: "Auditoría manual",

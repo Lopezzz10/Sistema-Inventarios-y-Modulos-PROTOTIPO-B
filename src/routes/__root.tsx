@@ -14,7 +14,7 @@ import appCss from "../styles.css?url";
 import { EqsoftProvider } from "@/features/eqsoft/store";
 import { AppLayout } from "@/features/eqsoft/layout";
 import { AuthProvider, useAuth } from "@/features/eqsoft/auth"; // NUEVO
-import { AuditProvider } from "@/features/eqsoft/audit-store"; // NUEVO (auditoría)
+import { AuditProvider, AuditDataWatcher } from "@/features/eqsoft/audit-store"; // NUEVO (auditoría)
 import { LoginScreen } from "@/features/eqsoft/login-screen"; // NUEVO
 import { Toaster } from "@/components/ui/sonner";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -140,6 +140,7 @@ function RootComponent() {
         {/* NUEVO: el AuthProvider envuelve la app para controlar la sesión */}
         <AuthProvider>
           <AuditProvider> {/* NUEVO (auditoría) */}
+            <AuditDataWatcher /> {/* NUEVO (auditoría): registra cambios de datos centralmente */}
             <AuthGate />
           </AuditProvider>
           <Toaster position="top-right" richColors />

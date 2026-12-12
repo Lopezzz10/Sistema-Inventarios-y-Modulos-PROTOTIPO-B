@@ -4,9 +4,11 @@ import { LogIn, UtensilsCrossed, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth, ROLE_INFO, SEED_USERS, type LoginMode } from "./auth";
+import { useAudit } from "./audit-store"; // NUEVO (auditoría)
 
 export function LoginScreen() {
   const { login } = useAuth();
+  const audit = useAudit(); // NUEVO (auditoría)
   const [mode, setMode] = useState<LoginMode>("staff"); // NUEVO
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -14,7 +16,18 @@ export function LoginScreen() {
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setError((await login(username, password, mode)) ?? ""); // NUEVO: login es asíncrono (hash)
+    const result = await login(username, password, mode); // NUEVO: login es asíncrono (hash)
+    if (result) {
+      // NUEVO (auditoría): registra el rechazo sin guardar la contraseña ni su longitud.
+      audit.record({
+        area: "Sesión",
+        action: "intento_fallido",
+        target: username.trim().toLowerCase() || "—",
+        detail: `${mode === "mesero" ? "Acceso de meseros" : "Acceso administrativo"} · ${result}`,
+        actorOverride: { id: "sin-sesion", name: "Sin sesión" },
+      });
+    }
+    setError(result ?? "");
   };
 
   const switchMode = (next: LoginMode) => {

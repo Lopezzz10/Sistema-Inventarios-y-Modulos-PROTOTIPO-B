@@ -14,6 +14,7 @@ export const AUDIT_ACTIONS = [
   "rechazar",
   "iniciar_sesion",
   "cerrar_sesion",
+  "intento_fallido", // NUEVO: inicio de sesión rechazado (sin guardar la contraseña)
   "cambiar_permisos",
   "consultar",
   "auditoria", // NUEVO: nota manual de auditoría
@@ -174,4 +175,87 @@ export function toAuditCsv(entries: readonly AuditEntry[]): string {
     [e.at, e.empresaId, e.sucursal ?? "", e.actorName, e.area, e.action, e.target, e.detail, e.hash].map(csvCell).join(","),
   );
   return "\uFEFF" + [CSV_HEADER.join(","), ...lines].join("\n");
+}
+
+/* ------------------------------------------------------------------ */
+/* Cambios de datos detectados en el estado central                    */
+/* ------------------------------------------------------------------ */
+
+export type DataChange = { area: string; action: AuditAction; target: string; detail: string };
+
+// Colecciones del estado central que se auditan. Cualquier cambio que pase por el store queda registrado,
+// sin depender de que cada pantalla llame a la bitácora.
+const AUDITED_COLLECTIONS: { key: string; area: string }[] = [
+  { key: "products", area: "Productos" },
+  { key: "customers", area: "Clientes" },
+  { key: "invoices", area: "Ventas · Facturas" },
+  { key: "purchases", area: "Compras" },
+  { key: "cashSessions", area: "Caja · Sesiones" },
+  { key: "cashMovements", area: "Caja · Movimientos" },
+  { key: "suppliers", area: "Proveedores" },
+  { key: "expenses", area: "Gastos" },
+  { key: "restaurantTables", area: "Restaurante · Mesas" },
+  { key: "restaurantOrders", area: "Restaurante · Pedidos" },
+];
+
+const LABEL_FIELDS = ["number", "code", "name", "description", "concept", "title", "id"];
+
+type Row = Record<string, unknown>;
+
+function labelOf(item: Row): string {
+  for (const f of LABEL_FIELDS) {
+    const v = item[f];
+    if (typeof v === "string" && v.trim()) return v.trim();
+  }
+  return "—";
+}
+
+// Compara dos versiones del estado y devuelve los cambios. Solo registra nombres de campos y
+// transiciones de estado; nunca vuelca datos completos (evita guardar información sensible).
+export function diffDataChanges(prev: Row, next: Row): DataChange[] {
+  const changes: DataChange[] = [];
+
+  for (const { key, area } of AUDITED_COLLECTIONS) {
+    const before = (Array.isArray(prev[key]) ? prev[key] : []) as Row[];
+    const after = (Array.isArray(next[key]) ? next[key] : []) as Row[];
+    const beforeById = new Map(before.map((r) => [String(r.id), r]));
+    const afterIds = new Set(after.map((r) => String(r.id)));
+
+    for (const item of after) {
+      const id = String(item.id);
+      const old = beforeById.get(id);
+      if (!old) {
+        changes.push({ area, action: "crear", target: labelOf(item), detail: "Registro añadido" });
+        continue;
+      }
+      if (JSON.stringify(old) === JSON.stringify(item)) continue;
+      const fields = [...new Set([...Object.keys(old), ...Object.keys(item)])].filter(
+        (f) => JSON.stringify(old[f]) !== JSON.stringify(item[f]),
+      );
+      const parts = [`Campos: ${fields.join(", ")}`];
+      if (fields.includes("status") || fields.includes("estado")) {
+        const f = fields.includes("status") ? "status" : "estado";
+        parts.push(`Estado: ${String(old[f] ?? "—")} → ${String(item[f] ?? "—")}`);
+      }
+      changes.push({ area, action: "editar", target: labelOf(item), detail: parts.join(" · ") });
+    }
+
+    for (const old of before) {
+      if (!afterIds.has(String(old.id))) {
+        changes.push({ area, action: "eliminar", target: labelOf(old), detail: "Registro eliminado" });
+      }
+    }
+  }
+
+  // Categorías de gastos: lista de textos.
+  const prevCats = Array.isArray(prev.expenseCategories) ? (prev.expenseCategories as string[]) : [];
+  const nextCats = Array.isArray(next.expenseCategories) ? (next.expenseCategories as string[]) : [];
+  for (const c of nextCats.filter((c) => !prevCats.includes(c))) {
+    changes.push({ area: "Gastos · Categorías", action: "crear", target: c, detail: "Categoría añadida" });
+  }
+  for (const c of prevCats.filter((c) => !nextCats.includes(c))) {
+    changes.push({ area: "Gastos · Categorías", action: "eliminar", target: c, detail: "Categoría eliminada" });
+  }
+
+  return changes;
 }
