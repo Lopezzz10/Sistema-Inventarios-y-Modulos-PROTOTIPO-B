@@ -23,11 +23,25 @@ export const AUDIT_ACTIONS = [
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
 // NUEVO: ámbitos a los que se puede asociar una auditoría. Sin ámbito = toda la empresa (general).
-export const AUDIT_SCOPES = [{ key: "restaurante", label: "Restaurante" }] as const;
-export type AuditScope = (typeof AUDIT_SCOPES)[number]["key"];
+// "negocio" es el nombre comercial que reemplaza al de la empresa cuando la auditoría es de ese ámbito;
+// "empresaId" indica en qué empresa opera ese negocio.
+export type AuditScopeDef = { key: string; label: string; negocio?: string; empresaId?: string };
+export const AUDIT_SCOPES: readonly AuditScopeDef[] = [
+  { key: "restaurante", label: "Restaurante", negocio: "El buen comer", empresaId: "comercial-demo" },
+];
+export type AuditScope = "restaurante";
 
 export function isAuditScope(value: string): value is AuditScope {
   return AUDIT_SCOPES.some((s) => s.key === value);
+}
+
+// Texto de empresa en auditorías: "El buen comer" si es del restaurante de esa empresa,
+// o "NOMBRE · Ámbito" si el ámbito pertenece a otra empresa, o solo el nombre si es general.
+export function etiquetaEmpresaAuditoria(empresaId: string, ambito: string | undefined, nombreEmpresa: string): string {
+  if (!ambito) return nombreEmpresa;
+  const def = AUDIT_SCOPES.find((s) => s.key === ambito);
+  if (def?.negocio && def.empresaId === empresaId) return def.negocio;
+  return `${nombreEmpresa} · ${def?.label ?? ambito}`;
 }
 
 export function scopeLabel(ambito?: string): string {

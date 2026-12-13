@@ -15,6 +15,7 @@ import {
   filterAuditEntries,
   isAuditScope,
   scopeLabel,
+  etiquetaEmpresaAuditoria,
   toAuditCsv,
   visibleAuditEntries,
   type AuditAction,
@@ -40,10 +41,9 @@ const ACTION_LABEL: Record<AuditAction, string> = {
 
 const MAX_ROWS = 200;
 
-// NUEVO: muestra el negocio con su ámbito, p. ej. "COMERCIAL DEMO · Restaurante".
+// NUEVO: nombre de la empresa, o el del negocio cuando la auditoría tiene ámbito (p. ej. "El buen comer").
 function etiquetaEmpresa(empresaId: string, ambito?: string): string {
-  const nombre = nombresDeEmpresas([empresaId]);
-  return ambito ? `${nombre} · ${scopeLabel(ambito)}` : nombre;
+  return etiquetaEmpresaAuditoria(empresaId, ambito, nombresDeEmpresas([empresaId]));
 }
 
 function IntegrityBanner({ chain }: { chain: ChainCheck | null }) {

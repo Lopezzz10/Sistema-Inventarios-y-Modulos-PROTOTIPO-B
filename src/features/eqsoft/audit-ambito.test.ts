@@ -2,6 +2,7 @@
 import { describe, it, expect } from "vitest";
 import {
   appendAuditEntry,
+  etiquetaEmpresaAuditoria,
   filterAuditEntries,
   scopeLabel,
   toAuditCsv,
@@ -64,5 +65,19 @@ describe("Cambios automáticos del restaurante", () => {
     const next = { products: [{ id: "p1", code: "PRD-9" }] };
     const [change] = diffDataChanges(prev, next);
     expect(change).not.toHaveProperty("ambito");
+  });
+});
+
+describe("Nombre del negocio en auditorías del restaurante", () => {
+  it("el restaurante de COMERCIAL DEMO se muestra como El buen comer", () => {
+    expect(etiquetaEmpresaAuditoria("comercial-demo", "restaurante", "COMERCIAL DEMO")).toBe("El buen comer");
+  });
+
+  it("una auditoría de restaurante en otra empresa conserva el nombre de la empresa", () => {
+    expect(etiquetaEmpresaAuditoria("ferreteria-demo", "restaurante", "FERRETERÍA DEMO")).toBe("FERRETERÍA DEMO · Restaurante");
+  });
+
+  it("sin ámbito se muestra el nombre de la empresa", () => {
+    expect(etiquetaEmpresaAuditoria("comercial-demo", undefined, "COMERCIAL DEMO")).toBe("COMERCIAL DEMO");
   });
 });
