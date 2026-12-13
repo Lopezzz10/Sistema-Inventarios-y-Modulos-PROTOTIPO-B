@@ -285,9 +285,13 @@ export function UsersScreen() {
                   <td>{u.username}</td>
                   <td>{u.name}</td>
                   <td>{ROLE_INFO[u.role].label}</td>
-                  <td className="max-w-xs text-xs">
+                  {/* CAMBIO: la celda de permisos hace salto de línea y no invade la columna de estado */}
+                  <td className="min-w-[220px] max-w-md whitespace-normal break-words text-xs leading-relaxed">
                     {describePermissions(u)}
-                    {grantsAuditArea(u.role, permissionsOf(u)) && <div>Empresas: {nombresDeEmpresas(u.empresaIds)}</div>}
+                    {/* CAMBIO: el administrador ve todas las empresas, así que no se muestra la línea */}
+                    {u.role !== "administrador" && grantsAuditArea(u.role, permissionsOf(u)) && (
+                      <div>Empresas: {nombresDeEmpresas(u.empresaIds)}</div>
+                    )}
                   </td>
                   <td>{u.active ? "Activo" : "Inactivo"}</td>
                 </tr>
