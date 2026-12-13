@@ -10,8 +10,11 @@ import { PageHeader } from "./page";
 import { EMPRESAS, canAccess, nombresDeEmpresas, useAuth } from "./auth";
 import {
   AUDIT_ACTIONS,
+  AUDIT_SCOPES,
   canReadAudit,
   filterAuditEntries,
+  isAuditScope,
+  scopeLabel,
   toAuditCsv,
   visibleAuditEntries,
   type AuditAction,
@@ -59,6 +62,7 @@ export function AuditScreen() {
   const [empresa, setEmpresa] = useState("");
   const [sucursal, setSucursal] = useState("");
   const [action, setAction] = useState("");
+  const [ambito, setAmbito] = useState(""); // NUEVO: "" todos, "general" o un ámbito
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [query, setQuery] = useState("");
@@ -85,6 +89,7 @@ export function AuditScreen() {
       empresaId: empresa || undefined,
       sucursal: sucursal || undefined,
       action: (action || undefined) as AuditAction | undefined,
+      ambito: ambito || undefined,
       from: from || undefined,
       to: to || undefined,
     });
@@ -92,7 +97,7 @@ export function AuditScreen() {
       ? base.filter((e) => [e.target, e.detail, e.actorName, e.area].some((v) => v.toLowerCase().includes(q)))
       : base;
     return [...matches].reverse(); // más recientes primero
-  }, [viewable, empresa, sucursal, action, from, to, query]);
+  }, [viewable, empresa, sucursal, action, ambito, from, to, query]);
 
   const shown = filtered.slice(0, MAX_ROWS);
 
@@ -105,13 +110,25 @@ export function AuditScreen() {
     const hallazgo = String(form.get("hallazgo") ?? "").trim();
     const sucursal = String(form.get("sucursal") ?? "").trim();
     const empresaId = String(form.get("empresa") ?? EMPRESA_ACTUAL);
+    const ambitoElegido = String(form.get("ambito") ?? "general"); // NUEVO
     if (!area || !target || !hallazgo) {
       toast.error("Completa área, objetivo y hallazgo.");
       return;
     }
-    audit.record({ area, action: "auditoria", target, detail: hallazgo, sucursal: sucursal || null, empresaId });
+    const ambitoNuevo = ambitoElegido !== "general" && isAuditScope(ambitoElegido) ? ambitoElegido : undefined; // NUEVO
+    audit.record({
+      area,
+      action: "auditoria",
+      target,
+      detail: hallazgo,
+      sucursal: sucursal || null,
+      empresaId,
+      ambito: ambitoNuevo,
+    });
     setFormOpen(false);
-    toast.success("Auditoría registrada");
+    toast.success("Auditoría registrada", {
+      description: ambitoNuevo ? `Ámbito: ${scopeLabel(ambitoNuevo)}` : "Ámbito: General",
+    });
   };
 
   const exportCsv = () => {
@@ -170,6 +187,18 @@ export function AuditScreen() {
             </select>
           </label>
           <label>
+            Ámbito
+            <select className="native-select" value={ambito} onChange={(e) => setAmbito(e.target.value)}>
+              <option value="">Todos</option>
+              <option value="general">General</option>
+              {AUDIT_SCOPES.map((s) => (
+                <option key={s.key} value={s.key}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
             Acción
             <select className="native-select" value={action} onChange={(e) => setAction(e.target.value)}>
               <option value="">Todas</option>
@@ -207,6 +236,7 @@ export function AuditScreen() {
                 <th>Sucursal</th>
                 <th>Usuario</th>
                 <th>Área</th>
+                <th>Ámbito</th>
                 <th>Acción</th>
                 <th>Objetivo</th>
                 <th>Detalle</th>
@@ -221,6 +251,7 @@ export function AuditScreen() {
                   <td>{e.sucursal ?? "—"}</td>
                   <td>{e.actorName}</td>
                   <td>{e.area}</td>
+                  <td>{scopeLabel(e.ambito)}</td>
                   <td>{ACTION_LABEL[e.action]}</td>
                   <td>{e.target}</td>
                   <td className="max-w-xs text-xs">{e.detail || "—"}</td>
@@ -274,6 +305,17 @@ export function AuditScreen() {
                 <label>
                   Objetivo
                   <Input name="target" maxLength={120} placeholder="p. ej. Cierre del 10/12" required />
+                </label>
+                <label>
+                  Ámbito
+                  <select name="ambito" className="native-select" defaultValue="general">
+                    <option value="general">General (toda la empresa)</option>
+                    {AUDIT_SCOPES.map((s) => (
+                      <option key={s.key} value={s.key}>
+                        {s.label}
+                      </option>
+                    ))}
+                  </select>
                 </label>
               </div>
               <label className="block">

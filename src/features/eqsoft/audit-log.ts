@@ -22,6 +22,19 @@ export const AUDIT_ACTIONS = [
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
+// NUEVO: ámbitos a los que se puede asociar una auditoría. Sin ámbito = toda la empresa (general).
+export const AUDIT_SCOPES = [{ key: "restaurante", label: "Restaurante" }] as const;
+export type AuditScope = (typeof AUDIT_SCOPES)[number]["key"];
+
+export function isAuditScope(value: string): value is AuditScope {
+  return AUDIT_SCOPES.some((s) => s.key === value);
+}
+
+export function scopeLabel(ambito?: string): string {
+  if (!ambito) return "General";
+  return AUDIT_SCOPES.find((s) => s.key === ambito)?.label ?? ambito;
+}
+
 export type AuditEntry = {
   seq: number; // posición en la bitácora, empieza en 1
   at: string; // ISO 8601 en UTC
@@ -35,6 +48,7 @@ export type AuditEntry = {
   detail: string;
   prevHash: string; // hash de la entrada anterior
   hash: string; // SHA-256 de esta entrada, incluido prevHash
+  ambito?: string; // NUEVO: negocio o módulo al que pertenece la auditoría; ausente = general
 };
 
 export type NewAuditEntry = {
@@ -46,6 +60,7 @@ export type NewAuditEntry = {
   action: AuditAction;
   target: string;
   detail?: string;
+  ambito?: string | undefined; // NUEVO
 };
 
 type Unsigned = Omit<AuditEntry, "hash">;
@@ -56,19 +71,9 @@ type Unsigned = Omit<AuditEntry, "hash">;
 
 // Orden fijo de campos: el mismo contenido siempre produce el mismo hash.
 export function canonicalize(e: Unsigned): string {
-  return JSON.stringify([
-    e.seq,
-    e.at,
-    e.empresaId,
-    e.sucursal,
-    e.actorId,
-    e.actorName,
-    e.area,
-    e.action,
-    e.target,
-    e.detail,
-    e.prevHash,
-  ]);
+  const base = [e.seq, e.at, e.empresaId, e.sucursal, e.actorId, e.actorName, e.area, e.action, e.target, e.detail, e.prevHash];
+  // NUEVO: el ámbito se añade al final solo si existe; las entradas antiguas conservan el mismo hash.
+  return JSON.stringify(e.ambito === undefined ? base : [...base, e.ambito]);
 }
 
 export async function sha256Hex(text: string): Promise<string> {
@@ -97,6 +102,7 @@ export async function appendAuditEntry(
     target,
     detail: (input.detail ?? "").trim(),
     prevHash: last ? last.hash : GENESIS_HASH,
+    ...(input.ambito ? { ambito: input.ambito } : {}),
   };
   const hash = await sha256Hex(canonicalize(unsigned));
   return [...log, { ...unsigned, hash }];
@@ -145,11 +151,17 @@ export function ownActionsOnly(viewer: AuditViewer | null): boolean {
   return viewer?.role === "mesero";
 }
 
+// NUEVO: las auditorías manuales del restaurante se comparten con el personal del restaurante.
+// No incluye los cambios automáticos de mesas y pedidos de otros usuarios.
+export function isSharedRestaurantAudit(e: AuditEntry): boolean {
+  return e.action === "auditoria" && e.ambito === "restaurante";
+}
+
 export function visibleAuditEntries(viewer: AuditViewer | null, entries: readonly AuditEntry[]): AuditEntry[] {
   return entries.filter(
     (e) =>
       canReadAudit(viewer, e.empresaId) &&
-      (!ownActionsOnly(viewer) || (!!viewer?.id && e.actorId === viewer.id)),
+      (!ownActionsOnly(viewer) || (!!viewer?.id && e.actorId === viewer.id) || isSharedRestaurantAudit(e)),
   );
 }
 
@@ -161,6 +173,7 @@ export type AuditFilter = {
   empresaId?: string | undefined;
   sucursal?: string | undefined;
   action?: AuditAction | undefined;
+  ambito?: string | undefined; // "general" = sin ámbito; "restaurante"; vacío = todos
   from?: string | undefined; // YYYY-MM-DD, inclusive
   to?: string | undefined; // YYYY-MM-DD, inclusive
 };
@@ -172,13 +185,14 @@ export function filterAuditEntries(entries: readonly AuditEntry[], f: AuditFilte
       (!f.empresaId || e.empresaId === f.empresaId) &&
       (!f.sucursal || e.sucursal === f.sucursal) &&
       (!f.action || e.action === f.action) &&
+      (!f.ambito || (f.ambito === "general" ? !e.ambito : e.ambito === f.ambito)) &&
       (!f.from || day >= f.from) &&
       (!f.to || day <= f.to)
     );
   });
 }
 
-const CSV_HEADER = ["Fecha", "Empresa", "Sucursal", "Usuario", "Área", "Acción", "Objetivo", "Detalle", "Hash"];
+const CSV_HEADER = ["Fecha", "Empresa", "Sucursal", "Usuario", "Área", "Ámbito", "Acción", "Objetivo", "Detalle", "Hash"];
 
 function csvCell(value: string): string {
   return /[",;\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
@@ -187,7 +201,9 @@ function csvCell(value: string): string {
 // BOM al inicio para que Excel reconozca tildes y ñ.
 export function toAuditCsv(entries: readonly AuditEntry[]): string {
   const lines = entries.map((e) =>
-    [e.at, e.empresaId, e.sucursal ?? "", e.actorName, e.area, e.action, e.target, e.detail, e.hash].map(csvCell).join(","),
+    [e.at, e.empresaId, e.sucursal ?? "", e.actorName, e.area, scopeLabel(e.ambito), e.action, e.target, e.detail, e.hash]
+      .map(csvCell)
+      .join(","),
   );
   return "\uFEFF" + [CSV_HEADER.join(","), ...lines].join("\n");
 }
@@ -196,11 +212,11 @@ export function toAuditCsv(entries: readonly AuditEntry[]): string {
 /* Cambios de datos detectados en el estado central                    */
 /* ------------------------------------------------------------------ */
 
-export type DataChange = { area: string; action: AuditAction; target: string; detail: string };
+export type DataChange = { area: string; action: AuditAction; target: string; detail: string; ambito?: string };
 
 // Colecciones del estado central que se auditan. Cualquier cambio que pase por el store queda registrado,
 // sin depender de que cada pantalla llame a la bitácora.
-const AUDITED_COLLECTIONS: { key: string; area: string }[] = [
+const AUDITED_COLLECTIONS: { key: string; area: string; ambito?: string }[] = [
   { key: "products", area: "Productos" },
   { key: "customers", area: "Clientes" },
   { key: "invoices", area: "Ventas · Facturas" },
@@ -209,8 +225,8 @@ const AUDITED_COLLECTIONS: { key: string; area: string }[] = [
   { key: "cashMovements", area: "Caja · Movimientos" },
   { key: "suppliers", area: "Proveedores" },
   { key: "expenses", area: "Gastos" },
-  { key: "restaurantTables", area: "Restaurante · Mesas" },
-  { key: "restaurantOrders", area: "Restaurante · Pedidos" },
+  { key: "restaurantTables", area: "Restaurante · Mesas", ambito: "restaurante" },
+  { key: "restaurantOrders", area: "Restaurante · Pedidos", ambito: "restaurante" },
 ];
 
 const LABEL_FIELDS = ["number", "code", "name", "description", "concept", "title", "id"];
@@ -230,7 +246,9 @@ function labelOf(item: Row): string {
 export function diffDataChanges(prev: Row, next: Row): DataChange[] {
   const changes: DataChange[] = [];
 
-  for (const { key, area } of AUDITED_COLLECTIONS) {
+  for (const coll of AUDITED_COLLECTIONS) {
+    const { key, area } = coll;
+    const scope = coll.ambito ? { ambito: coll.ambito } : {};
     const before = (Array.isArray(prev[key]) ? prev[key] : []) as Row[];
     const after = (Array.isArray(next[key]) ? next[key] : []) as Row[];
     const beforeById = new Map(before.map((r) => [String(r["id"]), r]));
@@ -240,7 +258,7 @@ export function diffDataChanges(prev: Row, next: Row): DataChange[] {
       const id = String(item["id"]);
       const old = beforeById.get(id);
       if (!old) {
-        changes.push({ area, action: "crear", target: labelOf(item), detail: "Registro añadido" });
+        changes.push({ area, action: "crear", target: labelOf(item), detail: "Registro añadido", ...scope });
         continue;
       }
       if (JSON.stringify(old) === JSON.stringify(item)) continue;
@@ -252,12 +270,12 @@ export function diffDataChanges(prev: Row, next: Row): DataChange[] {
         const f = fields.includes("status") ? "status" : "estado";
         parts.push(`Estado: ${String(old[f] ?? "—")} → ${String(item[f] ?? "—")}`);
       }
-      changes.push({ area, action: "editar", target: labelOf(item), detail: parts.join(" · ") });
+      changes.push({ area, action: "editar", target: labelOf(item), detail: parts.join(" · "), ...scope });
     }
 
     for (const old of before) {
       if (!afterIds.has(String(old["id"]))) {
-        changes.push({ area, action: "eliminar", target: labelOf(old), detail: "Registro eliminado" });
+        changes.push({ area, action: "eliminar", target: labelOf(old), detail: "Registro eliminado", ...scope });
       }
     }
   }

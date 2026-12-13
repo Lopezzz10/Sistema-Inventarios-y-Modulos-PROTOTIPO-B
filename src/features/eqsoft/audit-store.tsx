@@ -31,6 +31,7 @@ export type RecordInput = {
   empresaId?: string;
   actor?: AppUser | null; // por defecto, el usuario de la sesión; null = no registrar
   actorOverride?: { id: string; name: string }; // NUEVO: p. ej. intentos de inicio sin sesión
+  ambito?: string | undefined; // NUEVO: p. ej. "restaurante"; vacío = general
 };
 
 type AuditValue = {
@@ -97,6 +98,7 @@ export function AuditProvider({ children }: { children: ReactNode }) {
         action: input.action,
         target: input.target || "—",
         detail: input.detail ?? "",
+        ...(input.ambito ? { ambito: input.ambito } : {}),
       };
       queue.current = queue.current
         .then(async () => {

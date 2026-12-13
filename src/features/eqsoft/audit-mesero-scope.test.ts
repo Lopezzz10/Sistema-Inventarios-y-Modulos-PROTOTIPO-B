@@ -41,6 +41,21 @@ describe("Mesero: solo sus propias acciones en la auditoría", () => {
     expect(visibleAuditEntries({ ...mesero, id: undefined }, log)).toEqual([]);
   });
 
+  it("el mesero ve las auditorías manuales del restaurante de sus empresas", () => {
+    const manual = { ...entry(6, "u-admin"), action: "auditoria" as const, ambito: "restaurante" };
+    expect(visibleAuditEntries(mesero, [manual]).map((e) => e.seq)).toEqual([6]);
+  });
+
+  it("el mesero no ve auditorías generales de otros usuarios", () => {
+    const general = { ...entry(7, "u-admin"), action: "auditoria" as const };
+    expect(visibleAuditEntries(mesero, [general])).toEqual([]);
+  });
+
+  it("el mesero no ve cambios automáticos de restaurante hechos por otros", () => {
+    const cambio = { ...entry(8, "u-admin"), ambito: "restaurante" };
+    expect(visibleAuditEntries(mesero, [cambio])).toEqual([]);
+  });
+
   it("el mesero tampoco ve entradas de empresas no asignadas", () => {
     const otra = [entry(5, "u-mesero", "ferreteria-demo")];
     expect(visibleAuditEntries(mesero, otra)).toEqual([]);
