@@ -40,6 +40,12 @@ const ACTION_LABEL: Record<AuditAction, string> = {
 
 const MAX_ROWS = 200;
 
+// NUEVO: muestra el negocio con su ámbito, p. ej. "COMERCIAL DEMO · Restaurante".
+function etiquetaEmpresa(empresaId: string, ambito?: string): string {
+  const nombre = nombresDeEmpresas([empresaId]);
+  return ambito ? `${nombre} · ${scopeLabel(ambito)}` : nombre;
+}
+
 function IntegrityBanner({ chain }: { chain: ChainCheck | null }) {
   if (!chain) return <p className="px-4 pt-2 text-sm text-muted-foreground">Verificando integridad…</p>;
   if (chain.ok) {
@@ -67,6 +73,7 @@ export function AuditScreen() {
   const [to, setTo] = useState("");
   const [query, setQuery] = useState("");
   const [formOpen, setFormOpen] = useState(false);
+  const [formAmbito, setFormAmbito] = useState("general"); // NUEVO: ámbito elegido en el formulario
   const isAdmin = user?.role === "administrador";
 
   const viewer = useMemo(
@@ -151,7 +158,13 @@ export function AuditScreen() {
         actions={
           <>
             {isAdmin && (
-              <Button className="tone-green border-0" onClick={() => setFormOpen(true)}>
+              <Button
+                className="tone-green border-0"
+                onClick={() => {
+                  setFormAmbito("general");
+                  setFormOpen(true);
+                }}
+              >
                 <Plus /> Registrar auditoría
               </Button>
             )}
@@ -247,7 +260,7 @@ export function AuditScreen() {
               {shown.map((e: AuditEntry) => (
                 <tr key={e.seq}>
                   <td>{new Date(e.at).toLocaleString("es-EC", { dateStyle: "short", timeStyle: "short" })}</td>
-                  <td>{nombresDeEmpresas([e.empresaId])}</td>
+                  <td>{etiquetaEmpresa(e.empresaId, e.ambito)}</td>
                   <td>{e.sucursal ?? "—"}</td>
                   <td>{e.actorName}</td>
                   <td>{e.area}</td>
@@ -289,7 +302,7 @@ export function AuditScreen() {
                   <select name="empresa" className="native-select" defaultValue={EMPRESA_ACTUAL}>
                     {EMPRESAS.map((e) => (
                       <option key={e.id} value={e.id}>
-                        {e.nombre}
+                        {formAmbito !== "general" ? etiquetaEmpresa(e.id, formAmbito) : e.nombre}
                       </option>
                     ))}
                   </select>
@@ -308,7 +321,12 @@ export function AuditScreen() {
                 </label>
                 <label>
                   Ámbito
-                  <select name="ambito" className="native-select" defaultValue="general">
+                  <select
+                    name="ambito"
+                    className="native-select"
+                    value={formAmbito}
+                    onChange={(ev) => setFormAmbito(ev.target.value)}
+                  >
                     <option value="general">General (toda la empresa)</option>
                     {AUDIT_SCOPES.map((s) => (
                       <option key={s.key} value={s.key}>
