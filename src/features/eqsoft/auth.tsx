@@ -1,6 +1,6 @@
 // NUEVO ARCHIVO: inicio de sesión, roles y permisos de EQSOFT (simulado en el navegador).
 import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from "react";
-import { hashPassword, verifyPassword, type PasswordRecord } from "./password"; // NUEVO
+import { hashPassword, newId, verifyPassword, type PasswordRecord } from "./password"; // NUEVO (CAMBIO: newId)
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { navigation, slugify } from "./navigation";
 
@@ -419,7 +419,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         ? await hashPassword(password)
         : (previous?.passwordHash ?? (previous?.password !== undefined ? await hashPassword(previous.password) : undefined));
       const record: AppUser = {
-        id: id ?? crypto.randomUUID(),
+        id: id ?? newId(), // CAMBIO: funciona también sin contexto seguro
         username: input.username.trim().toLowerCase(),
         name: input.name.trim(),
         role: input.role,

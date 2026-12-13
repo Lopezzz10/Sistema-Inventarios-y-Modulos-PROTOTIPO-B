@@ -25,10 +25,25 @@ function fromBase64(text: string): Uint8Array<ArrayBuffer> {
   return out;
 }
 
+// CAMBIO: sin contexto seguro (HTTP fuera de localhost) crypto.subtle no existe; se avisa con un mensaje claro.
+const NO_SECURE_CONTEXT =
+  "Este navegador no permite guardar contraseñas en esta dirección. Abre EQSOFT con HTTPS o desde localhost.";
+
 async function derive(password: string, salt: Uint8Array<ArrayBuffer>, iterations: number): Promise<Uint8Array> {
+  if (!globalThis.crypto?.subtle) throw new Error(NO_SECURE_CONTEXT); // CAMBIO
   const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
   const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations, hash: "SHA-256" }, key, 256);
   return new Uint8Array(bits);
+}
+
+// CAMBIO: identificador de respaldo para contextos no seguros, donde randomUUID no existe.
+export function newId(): string {
+  if (typeof globalThis.crypto?.randomUUID === "function") return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6]! & 0x0f) | 0x40;
+  b[8] = (b[8]! & 0x3f) | 0x80;
+  const h = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 
 export async function hashPassword(password: string, iterations = PBKDF2_ITERATIONS): Promise<PasswordRecord> {

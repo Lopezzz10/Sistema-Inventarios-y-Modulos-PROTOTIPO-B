@@ -188,7 +188,13 @@ export function UsersScreen() {
     setFormOpen(true);
   };
   const save = async (input: UserInput) => {
-    const error = await saveUser(input, editing?.id); // NUEVO: asíncrono
+    // CAMBIO: cualquier fallo (p. ej. contexto no seguro) se muestra en pantalla en lugar de perderse.
+    let error: string | null;
+    try {
+      error = await saveUser(input, editing?.id);
+    } catch (err) {
+      return err instanceof Error ? err.message : "No se pudo guardar el usuario.";
+    }
     if (error) return error;
     audit.record({
       area: "Usuarios",

@@ -16,7 +16,14 @@ export function LoginScreen() {
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const result = await login(username, password, mode); // NUEVO: login es asíncrono (hash)
+    // CAMBIO: un error inesperado (p. ej. contexto no seguro) se muestra al usuario.
+    let result: string | null;
+    try {
+      result = await login(username, password, mode); // NUEVO: login es asíncrono (hash)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "No se pudo iniciar sesión.");
+      return;
+    }
     if (result) {
       // NUEVO (auditoría): registra el rechazo sin guardar la contraseña ni su longitud.
       audit.record({
