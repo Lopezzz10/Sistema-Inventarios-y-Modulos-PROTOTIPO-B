@@ -13,6 +13,7 @@ export const AREAS = [
   { key: "clientes", label: "Clientes y CRM" },
   { key: "productos", label: "Productos" },
   { key: "menu-digital", label: "Menú digital · generar QR" }, // NUEVO (mesero)
+  { key: "firma", label: "Firma electrónica" }, // NUEVO: solo administrador
   { key: "clientes-avanzado", label: "Clientes · CRM, cobros, reportes y configuración" }, // NUEVO
   { key: "inventario", label: "Almacén e inventario" },
   { key: "compras", label: "Compras y proveedores" },
@@ -170,7 +171,7 @@ export function grantsAuditArea(role: Role, areas: readonly Area[]): boolean {
 // Cada entrada del menú principal pertenece a un área. Lo no listado queda solo para administradores.
 const LABEL_GUARD: Record<string, Guard> = {
   Inicio: "public",
-  "Obtén tu firma!": "public",
+  "Obtén tu firma!": "firma", // NUEVO: antes era público
   Ventas: "ventas",
   "Documentos SRI": "ventas",
   "Órdenes de trabajo": "ventas",
