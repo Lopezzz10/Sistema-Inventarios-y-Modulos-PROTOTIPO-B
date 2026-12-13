@@ -2,7 +2,7 @@ import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { defaultModuleState, sanitizeModuleState, setModuleEnabled, type ModuleState } from "./modules"; // NUEVO
 import type { Role } from "./auth"; // NUEVO
 import { useLocalStorage } from "@/hooks/use-local-storage";
-import { initialData, demoData, type AppData } from "./model";
+import { initialData, demoData, withRestaurantDishes, type AppData } from "./model"; // NUEVO: platos del restaurante
 const Store = createContext<ReturnType<typeof useLocalStorage<AppData>> | null>(null);
 // NUEVO: estado de módulos (RNF-06), guardado en su propia clave de localStorage.
 const ModulesStore = createContext<{ state: ModuleState; setEnabled: (key: string, enabled: boolean, role?: Role) => void } | null>(null);
@@ -15,6 +15,7 @@ export function EqsoftProvider({ children }: { children: ReactNode }) {
       ...raw,
       value: {
         ...raw.value,
+        products: withRestaurantDishes(raw.value.products), // NUEVO: platos del restaurante
         purchases: raw.value.purchases ?? [],
         cashSessions: raw.value.cashSessions ?? [],
         cashMovements: raw.value.cashMovements ?? [], // NUEVO: datos previos sin movimientos

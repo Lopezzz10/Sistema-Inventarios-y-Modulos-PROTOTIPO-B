@@ -64,8 +64,8 @@ export const ROLE_INFO: Record<Role, { label: string; description: string; areas
   },
   mesero: {
     label: "Mesero",
-    description: "Mesas, pedidos y cocina. Puede consultar en la auditoría sus propias acciones y las auditorías del restaurante. Ingresa por el acceso de Meseros.",
-    areas: ["restaurante", "auditoria"], // MODIFICADO (auditoría)
+    description: "Mesas, pedidos y cocina. Consulta productos y precios (solo lectura) y, en la auditoría, sus propias acciones y las del restaurante. Ingresa por el acceso de Meseros.",
+    areas: ["restaurante", "auditoria", "productos"], // MODIFICADO (auditoría); NUEVO: productos en solo lectura
   }, // NUEVO
   auditor: {
     // NUEVO (auditoría)
@@ -143,6 +143,13 @@ export function canAccess(user: AppUser | null, guard: Guard): boolean {
 // NUEVO (auditoría): el auditor solo consulta; las pantallas genéricas ocultan las acciones de escritura.
 export function isReadOnlyUser(user: AppUser | null): boolean {
   return user?.role === "auditor";
+}
+
+// NUEVO: indica si el usuario solo puede consultar un área concreta (sin crear, editar ni activar).
+export function isReadOnlyFor(user: AppUser | null, area: Area): boolean {
+  if (!user) return false;
+  if (user.role === "auditor") return true;
+  return user.role === "mesero" && area === "productos";
 }
 
 export function describePermissions(user: AppUser): string {

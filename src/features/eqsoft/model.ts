@@ -154,6 +154,33 @@ export interface AppData {
   restaurantTables: RestaurantTable[]; // NUEVO: restaurante
   restaurantOrders: RestaurantOrder[]; // NUEVO: restaurante
 }
+// NUEVO (restaurante): categorías que forman parte del menú. Solo estos productos aparecen al tomar un pedido.
+export const RESTAURANT_CATEGORIES = ["Comidas", "Bebidas", "Postres"] as const;
+
+// NUEVO (restaurante): platos del menú. Se agregan al catálogo al cargar la app (ver withRestaurantDishes);
+// no van en initialData para no alterar el inventario de demostración.
+export const RESTAURANT_DISHES: Product[] = [
+  { id: "r-1", code: "REST-001", name: "Encebollado de pescado", category: "Comidas", stock: 25, price: 5.0 },
+  { id: "r-2", code: "REST-002", name: "Seco de pollo", category: "Comidas", stock: 25, price: 4.5 },
+  { id: "r-3", code: "REST-003", name: "Hornado con mote", category: "Comidas", stock: 15, price: 7.5 },
+  { id: "r-4", code: "REST-004", name: "Arroz con menestra y carne asada", category: "Comidas", stock: 20, price: 5.5 },
+  { id: "r-5", code: "REST-005", name: "Caldo de patas", category: "Comidas", stock: 20, price: 4.0 },
+  { id: "r-6", code: "REST-006", name: "Bolón de verde con chicharrón", category: "Comidas", stock: 20, price: 3.5 },
+  { id: "r-7", code: "REST-007", name: "Jugo de naranja", category: "Bebidas", stock: 40, price: 2.0 },
+  { id: "r-8", code: "REST-008", name: "Gaseosa", category: "Bebidas", stock: 60, price: 1.25 },
+  { id: "r-9", code: "REST-009", name: "Agua de horchata", category: "Bebidas", stock: 30, price: 1.5 },
+  { id: "r-10", code: "REST-010", name: "Helado de paila", category: "Postres", stock: 30, price: 2.0 },
+  { id: "r-11", code: "REST-011", name: "Tres leches", category: "Postres", stock: 12, price: 3.0 },
+];
+
+export const isRestaurantDish = (p: Product): boolean => (RESTAURANT_CATEGORIES as readonly string[]).includes(p.category);
+
+// Agrega al catálogo los platos que aún no existan (para navegadores con datos guardados antes de este cambio).
+export function withRestaurantDishes(products: Product[]): Product[] {
+  const ids = new Set(products.map((p) => p.id));
+  return [...products, ...RESTAURANT_DISHES.filter((d) => !ids.has(d.id))];
+}
+
 export const initialData: AppData = {
   products: [
     {

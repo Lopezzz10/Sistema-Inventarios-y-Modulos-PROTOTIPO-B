@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useEqsoft } from "./store";
+import { isReadOnlyFor, useCurrentUser } from "./auth"; // NUEVO: solo lectura para el mesero
 import {
   money,
   saveProduct,
@@ -15,6 +16,7 @@ import {
   TAX_RATES,
   type Product,
   type ProductInput,
+  isRestaurantDish, // NUEVO
 } from "./model";
 import { PageHeader } from "./page";
 
@@ -119,25 +121,32 @@ function ProductForm({
 
 export function Products() {
   const { data, setData, ready } = useEqsoft();
+  const user = useCurrentUser(); // NUEVO
+  const readOnly = isReadOnlyFor(user, "productos"); // NUEVO: el mesero solo consulta
+  // NUEVO: el mesero solo ve los productos del restaurante; el resto ve el catálogo completo.
+  const catalog = user?.role === "mesero" ? data.products.filter(isRestaurantDish) : data.products;
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
   const [category, setCategory] = useState("Todas");
-  const filtered = data.products.filter(
+  const filtered = catalog.filter(
     (p) =>
       `${p.name} ${p.code}`.toLowerCase().includes(query.toLowerCase()) &&
       (category === "Todas" || p.category === category),
   );
 
   const openNew = () => {
+    if (readOnly) return;
     setEditing(null);
     setOpen(true);
   };
   const openEdit = (p: Product) => {
+    if (readOnly) return;
     setEditing(p);
     setOpen(true);
   };
   const save = (input: ProductInput) => {
+    if (readOnly) return;
     try {
       setData(saveProduct(data, input, editing?.id));
       setOpen(false);
@@ -147,6 +156,7 @@ export function Products() {
     }
   };
   const toggle = (p: Product) => {
+    if (readOnly) return;
     const active = !isProductActive(p);
     setData(setProductActive(data, p.id, active));
     toast.success(active ? "Producto activado" : "Producto inactivado", {
@@ -158,26 +168,28 @@ export function Products() {
     <>
       <PageHeader
         title="Productos"
-        subtitle="Tu inventario organizado, siempre al día."
+        subtitle={readOnly ? "Consulta de precios y disponibilidad. Solo lectura." : "Tu inventario organizado, siempre al día."}
         actions={
-          <Button onClick={openNew} disabled={!ready}>
-            <Plus />
-            Nuevo producto
-          </Button>
+          readOnly ? undefined : (
+            <Button onClick={openNew} disabled={!ready}>
+              <Plus />
+              Nuevo producto
+            </Button>
+          )
         }
       />
       <div className="report-grid">
         <section className="panel report-stat">
           <p>Productos registrados</p>
-          <strong>{data.products.length}</strong>
+          <strong>{catalog.length}</strong>
         </section>
         <section className="panel report-stat">
           <p>Unidades en inventario</p>
-          <strong>{data.products.reduce((s, p) => s + p.stock, 0)}</strong>
+          <strong>{catalog.reduce((s, p) => s + p.stock, 0)}</strong>
         </section>
         <section className="panel report-stat">
           <p>Valor del inventario</p>
-          <strong>{money(data.products.reduce((s, p) => s + p.stock * p.price, 0))}</strong>
+          <strong>{money(catalog.reduce((s, p) => s + p.stock * p.price, 0))}</strong>
         </section>
       </div>
       <section className="panel">
@@ -199,7 +211,7 @@ export function Products() {
               onChange={(e) => setCategory(e.target.value)}
             >
               <option>Todas</option>
-              {[...new Set(data.products.map((p) => p.category))].map((c) => (
+              {[...new Set(catalog.map((p) => p.category))].map((c) => (
                 <option key={c}>{c}</option>
               ))}
             </select>
@@ -262,6 +274,9 @@ export function Products() {
                 return (
                   <tr key={p.id} className={isProductActive(p) ? "" : "opacity-60"}>
                     <td>
+                      {readOnly ? (
+                        <span className="text-muted-foreground text-xs">Solo consulta</span>
+                      ) : (
                       <div className="flex gap-1">
                         <Button
                           size="icon"
@@ -282,6 +297,7 @@ export function Products() {
                           <Power />
                         </Button>
                       </div>
+                      )}
                     </td>
                     <td className="text-muted-foreground">{p.code}</td>
                     <td className="font-medium">{p.name}</td>
