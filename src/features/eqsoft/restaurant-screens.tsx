@@ -64,6 +64,7 @@ const estadoTone: Record<RestaurantOrder["status"], string> = {
   "En preparación": "text-orange-600",
   Listo: "text-green-700",
   Facturado: "text-foreground",
+  Cancelado: "text-red-600", // NUEVO
 };
 
 /* ------------------------------------------------------------------ */
@@ -125,6 +126,20 @@ export function RestaurantTables() {
                       onClick={() => apply((d) => setRestaurantTableStatus(d, t.id, "Libre"), `${t.name} libre`)}
                     >
                       Marcar libre
+                    </Button>
+                  )}
+                  {order && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="text-destructive"
+                      onClick={() => {
+                        // NUEVO: libera la mesa cancelando el pedido sin facturar.
+                        if (!window.confirm(`Se cancelará el pedido ${order.number} y ${t.name} quedará libre. ¿Continuar?`)) return;
+                        apply((d) => cancelRestaurantOrder(d, order.id), `${t.name} liberada · pedido ${order.number} cancelado`);
+                      }}
+                    >
+                      Cancelar pedido y liberar
                     </Button>
                   )}
                   <Button

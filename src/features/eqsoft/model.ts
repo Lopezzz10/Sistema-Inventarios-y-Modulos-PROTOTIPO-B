@@ -122,7 +122,7 @@ export interface RestaurantTable {
   name: string;
   status: TableStatus;
 }
-export type OrderStatus = "Borrador" | "En preparación" | "Listo" | "Facturado";
+export type OrderStatus = "Borrador" | "En preparación" | "Listo" | "Facturado" | "Cancelado"; // NUEVO: Cancelado
 export interface OrderItem {
   productId: string;
   name: string;
@@ -689,7 +689,7 @@ export const bankExpensesTotal = (data: AppData): number =>
 /* NUEVO: restaurante — mesas, pedidos, cocina y cobro                 */
 /* ------------------------------------------------------------------ */
 
-const isOpenOrder = (o: RestaurantOrder) => o.status !== "Facturado";
+const isOpenOrder = (o: RestaurantOrder) => o.status !== "Facturado" && o.status !== "Cancelado";
 
 export const openOrderOf = (data: AppData, tableId: string) =>
   data.restaurantOrders.find((o) => o.tableId === tableId && isOpenOrder(o));
@@ -778,14 +778,19 @@ export function markOrderReady(data: AppData, orderId: string): AppData {
   return replaceOrder(data, { ...order, status: "Listo" });
 }
 
+// Cancela un pedido sin facturar y libera la mesa. No toca el stock: solo se descuenta al facturar.
+// Un borrador nunca llegó a cocina, así que se quita. Un pedido ya enviado queda como "Cancelado" para la auditoría.
 export function cancelRestaurantOrder(data: AppData, orderId: string): AppData {
   const order = orderById(data, orderId);
-  if (order.status !== "Borrador") throw new Error("Solo se pueden cancelar pedidos en borrador.");
-  return setTableStatus(
-    { ...data, restaurantOrders: data.restaurantOrders.filter((o) => o.id !== orderId) },
-    order.tableId,
-    "Libre",
-  );
+  if (order.status === "Facturado" || order.status === "Cancelado") throw new Error("Este pedido ya no se puede cancelar.");
+  if (order.status === "Borrador") {
+    return setTableStatus(
+      { ...data, restaurantOrders: data.restaurantOrders.filter((o) => o.id !== orderId) },
+      order.tableId,
+      "Libre",
+    );
+  }
+  return setTableStatus(replaceOrder(data, { ...order, status: "Cancelado" }), order.tableId, "Libre");
 }
 
 export function restaurantTotals(items: { price: number; quantity: number; taxRate?: number }[], discountPct: number) {
