@@ -12,6 +12,8 @@ export const AREAS = [
   { key: "ventas", label: "Ventas y facturación" },
   { key: "clientes", label: "Clientes y CRM" },
   { key: "productos", label: "Productos" },
+  { key: "menu-digital", label: "Menú digital · generar QR" }, // NUEVO (mesero)
+  { key: "clientes-avanzado", label: "Clientes · CRM, cobros, reportes y configuración" }, // NUEVO
   { key: "inventario", label: "Almacén e inventario" },
   { key: "compras", label: "Compras y proveedores" },
   { key: "reportes", label: "Reportes inteligentes" },
@@ -55,7 +57,7 @@ export const ROLE_INFO: Record<Role, { label: string; description: string; areas
   vendedor: {
     label: "Vendedor / Cajero",
     description: "Ventas, clientes, productos y cobro de mesas del restaurante.",
-    areas: ["ventas", "clientes", "productos", "restaurante", "cobro-restaurante"], // NUEVO: restaurante
+    areas: ["ventas", "clientes", "clientes-avanzado", "productos", "restaurante", "cobro-restaurante"], // NUEVO: restaurante; clientes-avanzado conserva lo que ya veía
   },
   inventario: {
     label: "Encargado de inventario y compras",
@@ -64,8 +66,8 @@ export const ROLE_INFO: Record<Role, { label: string; description: string; areas
   },
   mesero: {
     label: "Mesero",
-    description: "Mesas, pedidos y cocina. Consulta productos y precios (solo lectura) y, en la auditoría, sus propias acciones y las del restaurante. Ingresa por el acceso de Meseros.",
-    areas: ["restaurante", "auditoria", "productos"], // MODIFICADO (auditoría); NUEVO: productos en solo lectura
+    description: "Mesas, pedidos y cocina. Consulta productos y clientes (solo lectura), genera códigos QR de mesa y revisa en la auditoría sus propias acciones y las del restaurante. Ingresa por el acceso de Meseros.",
+    areas: ["restaurante", "auditoria", "productos", "clientes", "menu-digital"], // NUEVO: productos y clientes en solo lectura; generar QR
   }, // NUEVO
   auditor: {
     // NUEVO (auditoría)
@@ -149,7 +151,7 @@ export function isReadOnlyUser(user: AppUser | null): boolean {
 export function isReadOnlyFor(user: AppUser | null, area: Area): boolean {
   if (!user) return false;
   if (user.role === "auditor") return true;
-  return user.role === "mesero" && area === "productos";
+  return user.role === "mesero" && (area === "productos" || area === "clientes");
 }
 
 export function describePermissions(user: AppUser): string {
@@ -174,7 +176,7 @@ const LABEL_GUARD: Record<string, Guard> = {
   "Órdenes de trabajo": "ventas",
   "Servicio Técnicos": "ventas",
   Clientes: "clientes",
-  CRM: "clientes",
+  CRM: "clientes-avanzado", // NUEVO: CRM es parte de lo avanzado de clientes
   Productos: "productos",
   Almacén: "inventario",
   Producción: "inventario",
@@ -184,6 +186,7 @@ const LABEL_GUARD: Record<string, Guard> = {
   Contabilidad: "finanzas",
   "Recursos Humanos": "rrhh",
   Restaurante: "restaurante", // NUEVO
+  "Menú Digital": "menu-digital", // NUEVO
   AUDITORIAS: "auditoria", // NUEVO (auditoría): antes caía en "configuracion" y solo lo veía el administrador
 };
 
@@ -213,13 +216,18 @@ function topLabelForSlug(slug: string): string | null {
 }
 
 // NUEVO: submenús que requieren un permiso propio dentro de su módulo.
-const CHILD_GUARD: Record<string, Guard> = { "restaurante-cobrar": "cobro-restaurante" };
+const CHILD_GUARD: Record<string, Guard> = {
+  "restaurante-cobrar": "cobro-restaurante",
+  "menu-digital-configuracion": "configuracion", // NUEVO: solo el administrador configura el menú digital
+};
 
 export function guardForPath(pathname: string): Guard {
   if (pathname.startsWith("/modulo/")) {
     const slug = pathname.slice("/modulo/".length);
     if (CHILD_GUARD[slug]) return CHILD_GUARD[slug];
     const label = topLabelForSlug(slug);
+    // NUEVO: los submenús de Clientes distintos de la lista requieren el permiso avanzado.
+    if (label === "Clientes" && slug !== "clientes-clientes") return "clientes-avanzado";
     return label ? guardForLabel(label) : "configuracion";
   }
   const label = PATH_LABEL[pathname];

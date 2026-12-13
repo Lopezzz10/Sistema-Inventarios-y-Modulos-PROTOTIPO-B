@@ -9,6 +9,7 @@ import type { DataScreenConfig, Row, Tone } from "./data-screen";
 import { PageHeader } from "./page";
 import { slugify } from "./navigation";
 import { AuditScreen } from "./audit-screen"; // NUEVO (auditoría)
+import { useAudit } from "./audit-store"; // NUEVO (auditoría): el QR generado queda registrado
 
 /* ------------------------------------------------------------------ */
 /* Menú Digital                                                        */
@@ -119,6 +120,7 @@ function GenerateQr() {
   const [generated, setGenerated] = useState<{ place: string; url: string } | null>(null);
   const { value: history, update: setHistory } = useLocalStorage<{ id: string; place: string; url: string }[]>("eqsoft-qr-history-v1", []);
 
+  const audit = useAudit(); // NUEVO (auditoría)
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!place.trim() || !url.trim()) {
@@ -129,6 +131,7 @@ function GenerateQr() {
     setGenerated(item);
     setHistory((prev) => [{ id: crypto.randomUUID(), ...item }, ...prev].slice(0, 10));
     toast.success("QR generado (simulado)");
+    audit.record({ area: "Menú Digital", action: "crear", target: item.place, detail: "Código QR generado" }); // NUEVO (auditoría)
   };
 
   const pattern = useMemo(() => (generated ? demoPattern(generated.url + generated.place) : null), [generated]);

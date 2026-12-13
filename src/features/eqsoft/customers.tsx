@@ -6,10 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useEqsoft } from "./store";
+import { isReadOnlyFor, useCurrentUser } from "./auth"; // NUEVO: solo lectura para el mesero
 import type { Customer } from "./model";
 import { PageHeader } from "./page";
 export function Customers() {
   const { data, setData, ready } = useEqsoft();
+  const readOnly = isReadOnlyFor(useCurrentUser(), "clientes"); // NUEVO
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<Customer | null>(null);
   const [open, setOpen] = useState(false);
@@ -18,6 +20,7 @@ export function Customers() {
     `${c.name} ${c.document} ${c.email}`.toLowerCase().includes(query.toLowerCase()),
   );
   const submit = (e: FormEvent<HTMLFormElement>) => {
+    if (readOnly) return; // NUEVO
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     const name = String(form.get("name")).trim();
@@ -57,6 +60,7 @@ export function Customers() {
             <ToneButton tone="blue" onClick={() => later("Reporte")}>Reporte</ToneButton>
             <ToneButton tone="blue" onClick={() => later("Envío Correo")}>Envío Correo</ToneButton>
             <ToneButton tone="blue" onClick={() => later("Categorías")}>Categorías</ToneButton>
+            {readOnly ? null : (
             <Button
               className="tone-green"
               disabled={!ready}
@@ -68,6 +72,7 @@ export function Customers() {
               <Plus />
               Añadir
             </Button>
+            )}
             <ToneButton tone="orange" onClick={() => later("Carga Masiva")}>Carga Masiva</ToneButton>
           </>
         }
@@ -117,6 +122,7 @@ export function Customers() {
                   <td className="font-semibold">{c.name}</td>
                   <td>{c.city || "—"}</td>
                   <td>
+                    {readOnly ? null : (
                     <div className="flex gap-1">
                       <Button
                         variant="ghost"
@@ -141,6 +147,7 @@ export function Customers() {
                         <Trash2 />
                       </Button>
                     </div>
+                    )}
                   </td>
                 </tr>
               ))}
